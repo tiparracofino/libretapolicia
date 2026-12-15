@@ -43,22 +43,29 @@ h1{margin:2px 0 0;font-size:26px;letter-spacing:6px;color:#f2e7c9;text-shadow:0 
 #listHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #listHead h2{margin:0;font-size:14px;letter-spacing:3px;color:#c9a227}
 .smallBtn{font-family:inherit;font-size:12px;letter-spacing:1px;background:transparent;color:#f2e7c9;border:1px solid #c9a227;border-radius:8px;padding:8px 10px}
-#list{flex:1;overflow-y:auto;margin-top:8px;padding:10px 8px 22px}
-.tape{position:relative;background:linear-gradient(180deg,#f2e7c9 0,#e8dcc0 34px,#ddd0ab 100%);color:#14294d;border-radius:6px 10px 10px 6px;padding:12px 12px 12px 30px;margin:0 4px 18px;border:2px solid #8a6d1c;box-shadow:0 3px 0 #b7a678,0 6px 0 #8a6d1c,0 14px 18px rgba(0,0,0,.55)}
-.tape:before{content:"";position:absolute;left:0;top:0;bottom:0;width:18px;border-radius:4px 0 0 4px;background:linear-gradient(90deg,#0b1e3a,#1d3d70 55%,#0b1e3a);border-right:2px solid #c9a227}
-.tape:after{content:attr(data-evidence);position:absolute;top:8px;right:10px;font-size:9px;letter-spacing:2px;color:#8a1f1f;border:1px solid #8a1f1f;padding:1px 5px;transform:rotate(3deg);background:rgba(242,231,201,.85)}
-.tape:nth-child(odd){transform:rotate(-.7deg) translateX(-3px)}
-.tape:nth-child(even){transform:rotate(.6deg) translateX(3px)}
-.tape:nth-child(3n){transform:rotate(-.3deg) translateX(1px)}
-.tape.sel{outline:3px solid #c9a227;background:linear-gradient(180deg,#fff6da 0,#f6edd2 34px,#e7d9b4 100%)}
-.date{font-weight:bold;font-size:14px;padding-right:104px;line-height:1.35}
+#list{flex:1;overflow-y:auto;margin-top:8px;padding:14px 10px 18px;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.15) 12%,transparent 30%),repeating-linear-gradient(90deg,#3a2413 0 46px,#452b16 46px 48px,#33200f 48px 96px);border:3px solid #241407;border-radius:6px;box-shadow:inset 0 14px 22px rgba(0,0,0,.75),inset 0 -18px 0 #2a180a,inset 12px 0 18px rgba(0,0,0,.55),inset -12px 0 18px rgba(0,0,0,.55)}
+.tape{position:relative;color:#f2e7c9;border:1px solid rgba(0,0,0,.8);border-radius:3px;margin:0 8px;padding:0;box-shadow:0 2px 0 rgba(0,0,0,.65),0 5px 8px rgba(0,0,0,.45);background:linear-gradient(180deg,#27497c,#14294d 55%,#0b1e3a)}
+.tape:nth-child(5n+2){background:linear-gradient(180deg,#7c2d2d,#571c1c 55%,#3d1212);margin-left:14px;margin-right:4px}
+.tape:nth-child(5n+3){background:linear-gradient(180deg,#5c6335,#3f4623 55%,#2b3017);margin-left:4px;margin-right:14px}
+.tape:nth-child(5n+4){background:linear-gradient(180deg,#7a5a24,#57400f 55%,#3d2c08);margin-left:11px;margin-right:7px}
+.tape:nth-child(5n){background:linear-gradient(180deg,#2e5f5a,#1d423e 55%,#122c2a);margin-left:6px;margin-right:12px}
+.tape.sel{outline:3px solid #c9a227;outline-offset:-1px;z-index:2}
+.spine{display:flex;align-items:center;gap:8px;min-height:48px;padding:7px 10px;cursor:pointer;background:linear-gradient(90deg,rgba(201,162,39,.9) 0 4px,transparent 4px calc(100% - 4px),rgba(201,162,39,.9) calc(100% - 4px));border-top:1px solid rgba(255,255,255,.28);border-bottom:2px solid rgba(0,0,0,.55)}
+.evNo{font-size:9px;letter-spacing:1px;color:#c9a227;white-space:nowrap;border:1px solid rgba(201,162,39,.7);padding:2px 4px}
+.spineMain{flex:1;min-width:0}
+.spineTitle{font-size:14px;font-weight:bold;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.spineDate{font-size:10px;letter-spacing:1px;color:rgba(242,231,201,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.spineDur{font-size:12px;font-weight:bold;white-space:nowrap}
+.chev{font-size:16px;color:#c9a227}
+.detail{display:none;background:linear-gradient(180deg,#f2e7c9,#e2d3ac);color:#14294d;padding:12px;border-top:2px dashed #8a6d1c}
+.tape.open .detail{display:block}
+.date{font-weight:bold;font-size:14px;line-height:1.35}
 .dur{font-size:12px;color:#5a4a1c;margin-top:2px}
 .title{width:100%;margin-top:8px;border:none;border-bottom:2px dotted #8a6d1c;background:transparent;font-family:inherit;font-size:16px;color:#14294d;padding:4px 2px;outline:none}
 .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .actions button{flex:1;font-family:inherit;font-size:13px;font-weight:bold;padding:11px 4px;border-radius:8px;border:2px solid #14294d;background:#14294d;color:#f2e7c9}
 .actions button.alt{background:transparent;color:#14294d}
-.check{width:26px;height:26px;accent-color:#8a1f1f;flex:none}
-.rowTop{display:flex;gap:10px;align-items:flex-start}
+.check{width:24px;height:24px;accent-color:#c9a227;flex:none}
 #exportBtn{width:100%;margin-top:8px;padding:16px;font-family:inherit;font-size:16px;font-weight:bold;letter-spacing:1px;border-radius:10px;border:2px solid #c9a227;background:#8a1f1f;color:#fff;display:none}
 #empty{text-align:center;color:#9db4d6;font-size:13px;letter-spacing:1px;padding:26px 10px;line-height:1.7}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);background:#f2e7c9;color:#14294d;border:2px solid #8a1f1f;border-radius:10px;padding:13px;text-align:center;font-weight:bold;display:none;z-index:9}
@@ -91,7 +98,7 @@ h1{margin:2px 0 0;font-size:26px;letter-spacing:6px;color:#f2e7c9;text-shadow:0 
 
   <section id="listWrap">
     <div id="listHead">
-      <h2>CASETES</h2>
+      <h2>ESTANTERÍA DE CASETES</h2>
       <button class="smallBtn" id="selAll">Seleccionar todos</button>
     </div>
     <div id="list"></div>
@@ -103,7 +110,7 @@ h1{margin:2px 0 0;font-size:26px;letter-spacing:6px;color:#f2e7c9;text-shadow:0 
 <script>
 'use strict';
 const DB='grabadoraNYPDv1', STORE='casetes', WIPE='grabadora-nypd-v1-limpia';
-let db=null, tapes=[], stream=null, recorder=null, chunks=[], startedAt=0, timer=null, recording=false, audio=new Audio(), playingId=null;
+let db=null, tapes=[], stream=null, recorder=null, chunks=[], startedAt=0, timer=null, recording=false, audio=new Audio(), playingId=null, openId=null;
 
 const $=id=>document.getElementById(id);
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -136,19 +143,25 @@ function render(){
   $('play').disabled=!tapes.length||recording;
   if(!tapes.length){ list.innerHTML='<div id="empty">SIN CASETES EN EVIDENCIA<br>Pulsa REC y habla.</div>'; }
   tapes.forEach((t,i)=>{
-    const d=new Date(t.ts), el=document.createElement('div'); el.className='tape'+(t.sel?' sel':'');
-    el.dataset.evidence='EVIDENCIA Nº '+(tapes.length-i); el.style.zIndex=String(tapes.length-i);
-    el.innerHTML='<div class="rowTop"><input type="checkbox" class="check" '+(t.sel?'checked':'')+' aria-label="Seleccionar"><div style="flex:1"><div class="date"></div><div class="dur"></div></div></div>'+
+    const d=new Date(t.ts), el=document.createElement('div'); el.className='tape'+(t.sel?' sel':'')+(openId===t.id?' open':'');
+    const dateStr=d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+    el.innerHTML='<div class="spine"><input type="checkbox" class="check" '+(t.sel?'checked':'')+' aria-label="Seleccionar"><span class="evNo">Nº '+(tapes.length-i)+'</span><div class="spineMain"><div class="spineTitle"></div><div class="spineDate"></div></div><span class="spineDur">'+fmt(t.dur||0)+'</span><span class="chev">'+(openId===t.id?'▾':'▸')+'</span></div>'+
+      '<div class="detail"><div class="date"></div><div class="dur"></div>'+
       '<input class="title" placeholder="Escribe el título…" maxlength="80">'+
-      '<div class="actions"><button data-a="play">▶ Escuchar</button><button data-a="share" class="alt">Compartir</button><button data-a="del" class="alt">Borrar</button></div>';
-    el.querySelector('.date').textContent=d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+      '<div class="actions"><button data-a="play">▶ Escuchar</button><button data-a="share" class="alt">Compartir</button><button data-a="del" class="alt">Borrar</button></div></div>';
+    el.querySelector('.spineTitle').textContent=t.title||'Sin título';
+    el.querySelector('.spineDate').textContent=dateStr;
+    el.querySelector('.date').textContent=dateStr;
     el.querySelector('.dur').textContent='Duración '+fmt(t.dur||0);
     const title=el.querySelector('.title'); title.value=t.title||'';
-    title.addEventListener('change',async()=>{t.title=title.value.trim();await save(t);toast('Título guardado')});
-    el.querySelector('.check').addEventListener('change',e=>{t.sel=e.target.checked;render()});
+    title.addEventListener('change',async()=>{t.title=title.value.trim();await save(t);render();toast('Título guardado')});
+    const check=el.querySelector('.check');
+    check.addEventListener('click',e=>e.stopPropagation());
+    check.addEventListener('change',e=>{t.sel=e.target.checked;render()});
+    el.querySelector('.spine').addEventListener('click',()=>{openId=openId===t.id?null:t.id;render()});
     el.querySelector('[data-a=play]').onclick=()=>playTape(t);
     el.querySelector('[data-a=share]').onclick=async()=>{try{await shareFiles([fileOf(t)])}catch(e){if(e.name!=='AbortError')toast('No se pudo compartir')}};
-    el.querySelector('[data-a=del]').onclick=async()=>{if(confirm('¿Borrar este casete?')){await remove(t.id);tapes=tapes.filter(x=>x.id!==t.id);render();toast('Casete borrado')}};
+    el.querySelector('[data-a=del]').onclick=async()=>{if(confirm('¿Borrar este casete?')){await remove(t.id);tapes=tapes.filter(x=>x.id!==t.id);if(openId===t.id)openId=null;render();toast('Casete borrado')}};
     list.appendChild(el);
   });
   const n=tapes.filter(t=>t.sel).length, b=$('exportBtn');
