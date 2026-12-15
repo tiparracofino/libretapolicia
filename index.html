@@ -202,6 +202,23 @@
   .libreta .topbar { margin:-18px -18px 14px; background:#232c38; }
   .transcript-note { color:#cbbd9d; font-size:12px; line-height:1.45; text-align:center; padding:2px 8px 0; }
   .sheet h2 { position:sticky; top:-18px; background:#3c352e; padding:14px 0 10px; z-index:2; }
+
+  /* Pantalla completa real y volver accesible con el pulgar */
+  html{background:#171310}
+  body{position:fixed;inset:0;height:100dvh;width:100%}
+  .view{position:fixed;inset:0;width:100%;max-width:none;height:100dvh}
+  .view:not(.active){display:none!important}
+  .menu{padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 24px)}
+  #viewGrabadora{background:#2b2622}
+  #viewGrabadora .recorder{width:100%;max-width:none;flex:1;min-height:0;padding-top:calc(env(safe-area-inset-top) + 14px)}
+  #viewLibreta{overflow:hidden;padding:0;background:linear-gradient(180deg,#2e3a4a,#232c38)}
+  .libreta-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:calc(env(safe-area-inset-top) + 18px) 18px 18px}
+  .thumbbar{flex:none;padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);
+    background:rgba(23,19,16,.96);box-shadow:0 -6px 18px rgba(0,0,0,.35);z-index:40}
+  #viewLibreta .thumbbar{background:rgba(35,44,56,.98)}
+  .thumbbar .back-btn{width:100%;margin:0;padding:18px 16px;font-size:16px;border-radius:14px;text-align:center}
+  .topbar{display:none!important}
 </style>
 </head>
 <body>
@@ -212,7 +229,6 @@
   <button class="menu-btn menu-rec" id="menuGrabadora"><span class="big">● GRABADORA</span><span class="small">GRABAR UNA NOTA DE VOZ</span></button>
 </section>
 <section class="view" id="viewGrabadora">
-  <div class="topbar"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
 <div class="recorder">
   <span class="screw tl"></span><span class="screw tr"></span>
   <span class="screw bl"></span><span class="screw br"></span>
@@ -244,6 +260,7 @@
     <button class="share-last" id="shareLastBtn" hidden>⬆ Compartir audio</button>
   </div>
 </div>
+  <div class="thumbbar"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
 </section>
 <div class="sheet" id="sheet">
   <div class="panel">
@@ -252,7 +269,7 @@
   </div>
 </div>
 <section class="view libreta" id="viewLibreta">
-    <div class="topbar"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
+  <div class="libreta-scroll" id="libretaScroll">
     <h2 style="color:#e8dcc3;font-size:14px;letter-spacing:.3em;margin-bottom:14px">LIBRETA</h2>
     <div class="diary-head"><div class="badge">🛡️</div><h3>LIBRETA DE POLICÍA</h3>
       <p>DIARIO PERSONAL · SOLO PARA TI</p></div>
@@ -262,6 +279,8 @@
       <button id="shareAllBtn">⬆ Compartir texto</button>
     </div>
     <div id="diaryList"></div>
+  </div>
+  <div class="thumbbar"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
 </section>
 <script>
 (function(){
@@ -287,7 +306,7 @@
     viewMenu.classList.toggle('active', name === 'menu');
     viewGrabadora.classList.toggle('active', name === 'grabadora');
     viewLibreta.classList.toggle('active', name === 'libreta');
-    if (name === 'libreta') renderDiary();
+    if (name === 'libreta'){ renderDiary(); var sc=document.getElementById('libretaScroll'); if(sc) sc.scrollTop=0; } window.scrollTo(0,0);
   }
   document.getElementById('menuGrabadora').onclick = function(){ showView('grabadora'); };
   document.getElementById('menuLibreta').onclick = function(){ showView('libreta'); };
