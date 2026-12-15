@@ -43,10 +43,15 @@ h1{margin:2px 0 0;font-size:26px;letter-spacing:6px;color:#f2e7c9;text-shadow:0 
 #listHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #listHead h2{margin:0;font-size:14px;letter-spacing:3px;color:#c9a227}
 .smallBtn{font-family:inherit;font-size:12px;letter-spacing:1px;background:transparent;color:#f2e7c9;border:1px solid #c9a227;border-radius:8px;padding:8px 10px}
-#list{flex:1;overflow-y:auto;margin-top:8px;padding-bottom:6px}
-.tape{background:#e8dcc0;color:#14294d;border-radius:10px;padding:10px 12px;margin-bottom:10px;border-left:8px solid #c9a227}
-.tape.sel{outline:3px solid #c9a227;background:#f6edd2}
-.date{font-weight:bold;font-size:14px}
+#list{flex:1;overflow-y:auto;margin-top:8px;padding:10px 8px 22px}
+.tape{position:relative;background:linear-gradient(180deg,#f2e7c9 0,#e8dcc0 34px,#ddd0ab 100%);color:#14294d;border-radius:6px 10px 10px 6px;padding:12px 12px 12px 30px;margin:0 4px 18px;border:2px solid #8a6d1c;box-shadow:0 3px 0 #b7a678,0 6px 0 #8a6d1c,0 14px 18px rgba(0,0,0,.55)}
+.tape:before{content:"";position:absolute;left:0;top:0;bottom:0;width:18px;border-radius:4px 0 0 4px;background:linear-gradient(90deg,#0b1e3a,#1d3d70 55%,#0b1e3a);border-right:2px solid #c9a227}
+.tape:after{content:attr(data-evidence);position:absolute;top:8px;right:10px;font-size:9px;letter-spacing:2px;color:#8a1f1f;border:1px solid #8a1f1f;padding:1px 5px;transform:rotate(3deg);background:rgba(242,231,201,.85)}
+.tape:nth-child(odd){transform:rotate(-.7deg) translateX(-3px)}
+.tape:nth-child(even){transform:rotate(.6deg) translateX(3px)}
+.tape:nth-child(3n){transform:rotate(-.3deg) translateX(1px)}
+.tape.sel{outline:3px solid #c9a227;background:linear-gradient(180deg,#fff6da 0,#f6edd2 34px,#e7d9b4 100%)}
+.date{font-weight:bold;font-size:14px;padding-right:104px;line-height:1.35}
 .dur{font-size:12px;color:#5a4a1c;margin-top:2px}
 .title{width:100%;margin-top:8px;border:none;border-bottom:2px dotted #8a6d1c;background:transparent;font-family:inherit;font-size:16px;color:#14294d;padding:4px 2px;outline:none}
 .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
@@ -130,8 +135,9 @@ function render(){
   const list=$('list'); list.innerHTML='';
   $('play').disabled=!tapes.length||recording;
   if(!tapes.length){ list.innerHTML='<div id="empty">SIN CASETES EN EVIDENCIA<br>Pulsa REC y habla.</div>'; }
-  for(const t of tapes){
+  tapes.forEach((t,i)=>{
     const d=new Date(t.ts), el=document.createElement('div'); el.className='tape'+(t.sel?' sel':'');
+    el.dataset.evidence='EVIDENCIA Nº '+(tapes.length-i); el.style.zIndex=String(tapes.length-i);
     el.innerHTML='<div class="rowTop"><input type="checkbox" class="check" '+(t.sel?'checked':'')+' aria-label="Seleccionar"><div style="flex:1"><div class="date"></div><div class="dur"></div></div></div>'+
       '<input class="title" placeholder="Escribe el título…" maxlength="80">'+
       '<div class="actions"><button data-a="play">▶ Escuchar</button><button data-a="share" class="alt">Compartir</button><button data-a="del" class="alt">Borrar</button></div>';
@@ -144,7 +150,7 @@ function render(){
     el.querySelector('[data-a=share]').onclick=async()=>{try{await shareFiles([fileOf(t)])}catch(e){if(e.name!=='AbortError')toast('No se pudo compartir')}};
     el.querySelector('[data-a=del]').onclick=async()=>{if(confirm('¿Borrar este casete?')){await remove(t.id);tapes=tapes.filter(x=>x.id!==t.id);render();toast('Casete borrado')}};
     list.appendChild(el);
-  }
+  });
   const n=tapes.filter(t=>t.sel).length, b=$('exportBtn');
   b.style.display=n?'block':'none'; b.textContent='Pasar seleccionados a Archivos ('+n+')';
 }
