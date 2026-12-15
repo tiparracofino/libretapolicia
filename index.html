@@ -233,6 +233,22 @@
   .howto{background:#fff8df;border:2px dashed #b89b5e;border-radius:14px;padding:14px 16px;margin:0 0 14px;color:#3d2c14;font-size:15px;line-height:1.5}
   .howto b{display:block;margin-bottom:6px;font-size:16px}
   .entry-help{background:rgba(65,89,122,.12);border-left:4px solid #41597a;border-radius:8px;padding:10px 12px;margin:8px 0;color:#243447;font-size:15px;line-height:1.45;font-family:-apple-system,sans-serif}
+  .selection-bar{position:sticky;top:48px;z-index:3;background:#2b2622;border:1px solid rgba(232,220,195,.22);border-radius:16px;padding:14px;margin:0 0 14px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+  .selection-bar p{color:#e8dcc3;font-size:15px;line-height:1.45;margin-bottom:12px}
+  .selection-row{display:flex;gap:10px;align-items:stretch}
+  .selection-row button{flex:1;border:none;cursor:pointer;border-radius:12px;padding:15px 10px;font-size:15px;font-weight:900;color:#2b2622;background:#e8dcc3;box-shadow:0 4px 0 #8a7a5c}
+  .selection-row button:active{transform:translateY(3px);box-shadow:0 1px 0 #8a7a5c}
+  .selection-count{display:none;color:#fff;font-weight:900;font-size:17px;text-align:center;margin:14px 0 10px}
+  .export-selected{display:none;width:100%;border:none;cursor:pointer;border-radius:16px;padding:20px 14px;margin-top:10px;background:linear-gradient(180deg,#7fb069,#5c8a4a);color:#fff;font-size:18px;font-weight:900;box-shadow:0 5px 0 #3c5c30}
+  .export-selected:disabled{opacity:.45;box-shadow:none}
+  .export-selected:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #3c5c30}
+  .selection-msg{display:none;color:#cbbd9d;font-size:14px;line-height:1.45;text-align:center;margin-top:10px}
+  .selection-bar.selecting .selection-count,.selection-bar.selecting .export-selected{display:block}
+  .selection-bar.selecting .selection-msg:not(:empty){display:block}
+  .tape-select{display:none;width:100%;align-items:center;gap:12px;background:rgba(65,89,122,.14);border:2px solid rgba(65,89,122,.35);border-radius:12px;padding:12px;font-size:16px;font-weight:900;color:#243447;cursor:pointer}
+  .tape-select input{width:30px;height:30px;accent-color:#41597a;flex:none}
+  .tape-item.selecting .tape-select{display:flex}
+  .tape-item.selected{outline:4px solid #7fb069;outline-offset:-4px}
 </style>
 </head>
 <body>
@@ -278,15 +294,25 @@
 <div class="done-sheet" id="doneSheet" role="dialog" aria-label="Nota guardada">
   <div class="done-panel">
     <h2>✓ Nota guardada</h2>
-    <p>Ya tienes el audio y su entrada creada en la libreta. ¿Qué quieres hacer ahora?</p>
-    <button class="done-btn done-diary" id="doneDiaryBtn">📓 Ver entrada en la libreta</button>
-    <button class="done-btn done-notes" id="doneNotesBtn">⬆ Compartir audio a Notas para transcribir</button>
+    <p>El audio queda guardado. No tienes que hacer nada ahora: por la tarde podrás seleccionar los casetes que quieras y pasarlos a Archivos.</p>
     <button class="done-btn done-again" id="doneAgainBtn">● Grabar otra nota</button>
+    <button class="done-btn done-notes" id="doneTapesBtn">🎧 Ver casetes para pasar a Archivos</button>
+    <button class="done-btn done-diary" id="doneDiaryBtn">📓 Ver entrada en la libreta</button>
   </div>
 </div>
 <div class="sheet" id="sheet">
   <div class="panel">
     <h2>CASETES <button id="closeSheet" aria-label="Cerrar">✕</button></h2>
+    <div class="selection-bar" id="selectionBar">
+      <p>Los audios quedan guardados aquí. Por la tarde, selecciona los casetes que quieras y pásalos juntos a Archivos.</p>
+      <div class="selection-row">
+        <button id="selectModeBtn" type="button">☑ Seleccionar casetes</button>
+        <button id="selectAllBtn" type="button" hidden>Seleccionar todos</button>
+      </div>
+      <div class="selection-count" id="selectionCount">0 casetes seleccionados</div>
+      <button class="export-selected" id="exportSelectedBtn" type="button" disabled>⬆ Pasar seleccionados a Archivos</button>
+      <div class="selection-msg" id="selectionMsg" aria-live="polite"></div>
+    </div>
     <div id="tapeList"></div>
   </div>
 </div>
@@ -299,8 +325,8 @@
       <button id="newEntryBtn">＋ Nueva entrada</button>
       <button id="copyAllBtn">⧉ Copiar todo el diario</button>
     </div>
-    <div class="howto"><b>¿Cómo paso una nota a texto?</b>
-      En Safari puede aparecer solo si la transcripción funciona. Desde el icono: comparte el audio a Notas, copia allí la transcripción y pégala en su entrada. También puedes tocar la entrada y dictar con el micrófono del teclado.</div>
+    <div class="howto"><b>Por la tarde, con calma</b>
+      En la grabadora entra en CASETES, selecciona los audios que quieras y pulsa «Pasar seleccionados a Archivos». Después podrás trabajarlos desde Apple y pegar aquí el texto si te apetece.</div>
     <div id="diaryList"></div>
   </div>
   <div class="thumbbar"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
@@ -323,6 +349,14 @@
   var lastRec = null;
   var sheet = document.getElementById('sheet');
   var tapeList = document.getElementById('tapeList');
+  var selectionBar = document.getElementById('selectionBar');
+  var selectModeBtn = document.getElementById('selectModeBtn');
+  var selectAllBtn = document.getElementById('selectAllBtn');
+  var selectionCount = document.getElementById('selectionCount');
+  var exportSelectedBtn = document.getElementById('exportSelectedBtn');
+  var selectionMsg = document.getElementById('selectionMsg');
+  var selectionMode = false;
+  var selectedIds = {};
   var viewMenu = document.getElementById('viewMenu');
   var viewGrabadora = document.getElementById('viewGrabadora');
   var viewLibreta = document.getElementById('viewLibreta');
@@ -345,9 +379,8 @@
   var canTranscribe = !!SpeechRec && !isStandalone;
   var recognition = null, transcriptFinal = '', transcriptApplied = 0,
       pendingTranscriptRecId = null;
-  transcriptNote.textContent = canTranscribe
-    ? '1. Pulsa REC y habla. 2. Pulsa STOP. 3. Elige qué hacer con la nota.'
-    : '1. Pulsa REC y habla. 2. Pulsa STOP. 3. Elige qué hacer con la nota.';
+  transcriptNote.textContent =
+    'Pulsa REC, habla y pulsa STOP. El audio queda guardado para pasarlo a Archivos por la tarde.';
   function applyTranscript(){
     if (!pendingTranscriptRecId) return;
     var fresh = transcriptFinal.slice(transcriptApplied).trim();
@@ -509,7 +542,7 @@
   function renderDiary(){
     diaryList.innerHTML = '';
     if (!diary.length){
-      diaryList.innerHTML = '<div class="empty">LIBRETA EN BLANCO<br>CREA TU PRIMERA ENTRADA<br>Y PEGA O DICTA LA TRANSCRIPCIÓN</div>';
+      diaryList.innerHTML = '<div class="empty">LIBRETA EN BLANCO<br>CREA UNA ENTRADA CUANDO QUIERAS</div>';
       return;
     }
     diary.forEach(function(e){
@@ -521,7 +554,7 @@
       title.value = e.title || ''; title.autocomplete = 'off';
       title.setAttribute('aria-label','Título de la entrada');
       var ta = document.createElement('textarea');
-      ta.placeholder = 'Pega aquí la transcripción o dicta con el micrófono del teclado…';
+      ta.placeholder = 'Escribe o pega aquí el texto cuando lo tengas…';
       ta.value = e.text || '';
       ta.setAttribute('aria-label','Texto de la entrada');
       var touch = function(){ e.title = title.value; e.text = ta.value;
@@ -544,7 +577,7 @@
       item.appendChild(date); item.appendChild(title);
       if (e.recId && !(e.text||'').trim()){
         var help = document.createElement('div'); help.className='entry-help';
-        help.textContent = 'Para pasarla a texto: en Safari puede aparecer solo. Desde el icono, comparte el audio a Notas, copia la transcripción y pégala aquí; o dicta con el micrófono del teclado.';
+        help.textContent = 'El audio está guardado en CASETES. Por la tarde podrás seleccionarlo y pasarlo a Archivos.';
         item.appendChild(help);
       }
       item.appendChild(ta); item.appendChild(actions);
@@ -701,41 +734,103 @@
       player.play().catch(function(){ stopPlayback(); setStatus('Lista'); });
     });
   }
+  function audioFile(rec, blob){
+    var type = blob.type || 'audio/mp4';
+    var ext = (type.indexOf('mp4') >= 0 || type.indexOf('aac') >= 0) ? 'm4a'
+            : type.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
+    var slug = (rec.title || '').toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-')
+      .replace(/^-+|-+$/g,'').slice(0,40);
+    var stamp = new Date(rec.createdAt).toISOString().slice(0,19).replace(/[:T]/g,'-');
+    var name = (slug || 'nota') + '-' + stamp + '-' + String(rec.id).slice(-4) + '.' + ext;
+    return new File([blob], name, { type:type });
+  }
+  function downloadFile(file){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  }
   function shareRec(rec){
     idbGet(rec.id).then(function(blob){
       if (!blob){ alert('Ese casete no tiene audio guardado.'); return; }
-      var ext = (blob.type.indexOf('mp4') >= 0 || blob.type.indexOf('aac') >= 0) ? 'm4a'
-              : blob.type.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
-      var slug = (rec.title || '').toLowerCase().normalize('NFD')
-        .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-')
-        .replace(/^-+|-+$/g,'').slice(0,40);
-      var name = (slug || 'nota') + '-' + new Date(rec.createdAt).toISOString().slice(0,16)
-        .replace(/[:T]/g,'-') + '.' + ext;
-      var file = new File([blob], name, { type: blob.type || 'audio/mp4' });
+      var file = audioFile(rec, blob);
       if (navigator.canShare && navigator.canShare({ files:[file] })){
         navigator.share({ files:[file] }).catch(function(){});
-      } else {
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = name; a.click();
-        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
-      }
+      } else downloadFile(file);
     });
+  }
+  function selectedRecordings(){
+    return recordings.filter(function(rec){ return !!selectedIds[rec.id]; })
+      .sort(function(a,b){ return a.createdAt - b.createdAt; });
+  }
+  function updateSelectionUI(){
+    var count = selectedRecordings().length;
+    selectionBar.classList.toggle('selecting', selectionMode);
+    selectModeBtn.textContent = selectionMode ? 'Terminar selección' : '☑ Seleccionar casetes';
+    selectAllBtn.hidden = !selectionMode;
+    selectAllBtn.textContent = recordings.length && count === recordings.length
+      ? 'Quitar todos' : 'Seleccionar todos';
+    selectionCount.textContent = count === 1
+      ? '1 casete seleccionado' : count + ' casetes seleccionados';
+    exportSelectedBtn.disabled = !count;
+    exportSelectedBtn.textContent = count
+      ? '⬆ Pasar ' + count + (count === 1 ? ' casete' : ' casetes') + ' a Archivos'
+      : '⬆ Pasar seleccionados a Archivos';
+  }
+  function downloadSelectedOneByOne(files){
+    selectionMsg.textContent = 'Tu iPhone no ha aceptado pasarlos juntos, así que se descargarán uno a uno. Acepta las descargas si te lo pregunta.';
+    files.forEach(function(file, i){
+      setTimeout(function(){ downloadFile(file); }, i * 900);
+    });
+  }
+  function exportSelected(){
+    var recs = selectedRecordings();
+    if (!recs.length) return;
+    exportSelectedBtn.disabled = true;
+    selectionMsg.textContent = 'Preparando ' + recs.length +
+      (recs.length === 1 ? ' audio…' : ' audios…');
+    Promise.all(recs.map(function(rec){
+      return idbGet(rec.id).then(function(blob){
+        return blob ? audioFile(rec, blob) : null;
+      });
+    })).then(function(files){
+      files = files.filter(Boolean);
+      if (!files.length) throw new Error('sin audios');
+      if (navigator.share && navigator.canShare && navigator.canShare({ files:files })){
+        selectionMsg.textContent = 'Elige «Guardar en Archivos» en el menú de Apple.';
+        return navigator.share({ files:files, title:'Casetes de voz' }).then(function(){
+          selectionMsg.textContent = 'Listo. Los audios siguen también guardados aquí.';
+        }, function(err){
+          if (err && err.name === 'AbortError'){
+            selectionMsg.textContent = 'No se ha pasado nada. Tu selección sigue marcada.';
+          } else downloadSelectedOneByOne(files);
+        });
+      }
+      downloadSelectedOneByOne(files);
+    }).catch(function(){
+      selectionMsg.textContent = 'No pude preparar esos audios. Prueba otra vez o compártelos uno a uno.';
+    }).then(updateSelectionUI);
   }
   function deleteRec(rec){
     if (!confirm('¿Borrar el casete del ' + fmtDate(rec.createdAt) + '?')) return;
     if (playingId === rec.id) stopPlayback();
     idbDel(rec.id).catch(function(){});
     recordings = recordings.filter(function(r){ return r.id !== rec.id; });
+    delete selectedIds[rec.id];
     saveMeta(); renderList();
   }
   function renderList(){
     tapeList.innerHTML = '';
+    updateSelectionUI();
     if (!recordings.length){
       tapeList.innerHTML = '<div class="empty">SIN CASETES TODAVÍA<br>PULSA REC Y HABLA</div>';
       return;
     }
     recordings.forEach(function(rec){
-      var item = document.createElement('div'); item.className = 'tape-item';
+      var item = document.createElement('div');
+      item.className = 'tape-item' + (selectionMode ? ' selecting' : '') +
+        (selectedIds[rec.id] ? ' selected' : '');
       var info = document.createElement('div'); info.className = 'info';
       info.innerHTML = '<div class="when"></div><div class="dur"></div>';
       info.querySelector('.when').textContent = fmtDate(rec.createdAt);
@@ -773,6 +868,21 @@
       toDiary.className = 'to-diary';
       toDiary.textContent = '📓 Escribir en el diario';
       toDiary.onclick = function(){ openDiaryForRec(rec); };
+      var selectLabel = document.createElement('label');
+      selectLabel.className = 'tape-select';
+      var checkbox = document.createElement('input');
+      checkbox.type = 'checkbox'; checkbox.checked = !!selectedIds[rec.id];
+      checkbox.setAttribute('aria-label','Seleccionar casete del ' + fmtDate(rec.createdAt));
+      checkbox.onchange = function(){
+        if (checkbox.checked) selectedIds[rec.id] = true;
+        else delete selectedIds[rec.id];
+        selectionMsg.textContent = '';
+        renderList();
+      };
+      var selectText = document.createElement('span');
+      selectText.textContent = checkbox.checked ? 'Seleccionado' : 'Seleccionar este casete';
+      selectLabel.appendChild(checkbox); selectLabel.appendChild(selectText);
+      item.appendChild(selectLabel);
       item.appendChild(info); item.appendChild(play);
       item.appendChild(del); item.appendChild(label); item.appendChild(share);
       item.appendChild(toDiary);
@@ -784,9 +894,9 @@
     doneSheet.classList.remove('open');
     if (lastRec) openDiaryForRec(lastRec); else showView('libreta');
   };
-  document.getElementById('doneNotesBtn').onclick = function(){
+  document.getElementById('doneTapesBtn').onclick = function(){
     doneSheet.classList.remove('open');
-    if (lastRec) shareRec(lastRec);
+    renderList(); sheet.classList.add('open');
   };
   document.getElementById('doneAgainBtn').onclick = function(){
     doneSheet.classList.remove('open'); setStatus('Lista'); counterEl.textContent='00:00';
@@ -802,6 +912,20 @@
     if (playingId){ stopPlayback(); setStatus('Lista'); return; }
     if (recordings.length) playRec(recordings[0]); else setStatus('Sin casetes');
   };
+  selectModeBtn.onclick = function(){
+    selectionMode = !selectionMode;
+    if (!selectionMode){ selectedIds = {}; selectionMsg.textContent = ''; }
+    renderList();
+  };
+  selectAllBtn.onclick = function(){
+    var allSelected = recordings.length &&
+      selectedRecordings().length === recordings.length;
+    selectedIds = {};
+    if (!allSelected) recordings.forEach(function(rec){ selectedIds[rec.id] = true; });
+    selectionMsg.textContent = '';
+    renderList();
+  };
+  exportSelectedBtn.onclick = exportSelected;
   tapesBtn.onclick = function(){ renderList(); sheet.classList.add('open'); };
   document.getElementById('closeSheet').onclick = function(){
     sheet.classList.remove('open'); };
