@@ -276,6 +276,8 @@
                     <div id="liveTranscript" class="live-transcript typewriter-font text-sm p-2 mt-2">La transcripción aparecerá aquí. Si tu iPhone no la permite, el casete se guarda igual.</div>
                 </div>
             </div>
+            <p id="standaloneNote" class="text-amber-500/90 text-[11px] mt-2 hidden">MODO PANTALLA DE INICIO: graba el audio y guarda el casete. La transcripción en vivo solo funciona en Safari; aquí puedes compartir el audio o escribir el texto en el casete.</p>
+            <a id="openSafariBtn" href="https://tiparracofino.github.io/libretapolicia/" target="_blank" rel="noopener" class="hidden mt-2 inline-block text-amber-400 text-[11px] font-bold tracking-widest underline">ABRIR EN SAFARI PARA TRANSCRIBIR ↗</a>
             <p class="text-stone-500 text-[11px] mt-2">Para pantalla de inicio: Compartir → Añadir a pantalla de inicio.</p>
         </div>
         <div class="flex justify-between items-center mt-3 mb-4 relative z-10 px-5">
@@ -438,49 +440,137 @@
         function fmtDate(ts) { return new Date(ts).toLocaleString('es-ES', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
         function diaryText(rec) { return fmtDate(rec.createdAt) + String.fromCharCode(10,10) + (rec.transcript || '(Sin transcripción. Audio guardado en el casete.)') + String.fromCharCode(10); }
 
+        const IS_STANDALONE = !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+        let recState = 'idle'; // idle | starting | recording | stopping
+        let stopSafetyTimer = null, recFinalized = true, recognitionRestarts = 0;
+        if (IS_STANDALONE) {
+            document.getElementById('standaloneNote').classList.remove('hidden');
+            document.getElementById('openSafariBtn').classList.remove('hidden');
+            liveTranscript.textContent = 'En pantalla de inicio se graba el audio sin transcripción en vivo. Pulsa REC, habla y pulsa STOP: el casete se guarda igual.';
+        }
+
         function startRecognition() {
+            finalTranscript = ''; interimTranscript = ''; recognitionRestarts = 0;
+            if (IS_STANDALONE) return; // iOS bloquea el reconocimiento en standalone y puede colgar la grabación
             const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            finalTranscript = ''; interimTranscript = '';
             if (!SR) { liveTranscript.textContent = 'Este navegador no ofrece transcripción. El audio se guardará y podrás descargarlo o compartirlo.'; return; }
             try {
                 recognition = new SR(); recognition.lang = 'es-ES'; recognition.continuous = true; recognition.interimResults = true;
                 recognition.onresult = e => { interimTranscript = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const txt = e.results[i][0].transcript; if (e.results[i].isFinal) finalTranscript += txt + ' '; else interimTranscript += txt; } liveTranscript.textContent = (finalTranscript + interimTranscript).trim() || 'Escuchando…'; };
-                recognition.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') liveTranscript.textContent = 'La transcripción falló (' + e.error + '). El audio se guarda igual.'; };
-                recognition.onend = () => { if (isRecording) { try { recognition.start(); } catch(e) {} } };
+                recognition.onerror = e => { recognitionRestarts = 99; if (e.error !== 'no-speech' && e.error !== 'aborted') liveTranscript.textContent = 'La transcripción falló (' + e.error + '). El audio se guarda igual y STOP sigue funcionando.'; };
+                recognition.onend = () => { if (recState === 'recording' && recognitionRestarts < 5) { recognitionRestarts++; const r = recognition; setTimeout(() => { if (recState === 'recording' && recognition === r) { try { r.start(); } catch(e) { recognitionRestarts = 99; } } }, 350); } };
                 recognition.start();
-            } catch(e) { liveTranscript.textContent = 'No se pudo iniciar la transcripción. El audio se guarda igual.'; }
+            } catch(e) { recognition = null; liveTranscript.textContent = 'No se pudo iniciar la transcripción. El audio se guarda igual.'; }
         }
-        function stopRecognition() { if (recognition) { try { recognition.onend = null; recognition.stop(); } catch(e) {} recognition = null; } }
+        function stopRecognition() { if (recognition) { try { recognition.onend = null; recognition.onerror = null; recognition.abort(); } catch(e) { try { recognition.stop(); } catch(e2) {} } recognition = null; } }
+
+        function resetRecUI(statusText) {
+            clearInterval(recTimerInt); recTimerInt = null;
+            if (stopSafetyTimer) { clearTimeout(stopSafetyTimer); stopSafetyTimer = null; }
+            recordIndicator.classList.add('hidden'); recordBtn.style.color = '#a8a29e';
+            bigRecBtn.classList.remove('recording'); bigRecBtn.textContent = 'REC'; bigRecBtn.disabled = false;
+            if (statusText) recStatus.textContent = statusText;
+        }
+        function releaseStream() { if (recStream) { try { recStream.getTracks().forEach(t => t.stop()); } catch(e) {} recStream = null; } }
+
+        async function finalizeRecording() {
+            if (recFinalized) return;
+            recFinalized = true;
+            const duration = recStart ? (Date.now() - recStart) / 1000 : 0;
+            const mimeType = (mediaRecorder && mediaRecorder.mimeType) || 'audio/mp4';
+            const chunks = audioChunks; audioChunks = [];
+            const transcript = (finalTranscript + interimTranscript).trim();
+            finalTranscript = ''; interimTranscript = '';
+            const blob = new Blob(chunks, { type: mimeType });
+            stopRecognition();
+            // No cerramos el micrófono: en iOS standalone, parar los tracks hace que
+            // el segundo getUserMedia se cuelgue. Reutilizamos el stream entre notas
+            // y solo lo liberamos al salir de la página (pagehide).
+            isRecording = false;
+            if (!blob.size) { recState = 'idle'; resetRecUI('SIN AUDIO · PRUEBA OTRA VEZ'); liveTranscript.textContent = 'No llegó audio del micrófono. Revisa el permiso de micrófono y prueba de nuevo.'; return; }
+            const now = new Date(); const id = Date.now();
+            const rec = { id, labelText: 'Pág. ' + currentPage + ' - ' + now.getDate() + '/' + (now.getMonth()+1), createdAt: id, duration, transcript, page: currentPage };
+            try { await idbPut(id, blob); } catch(e) { alert('No se pudo guardar el audio en el teléfono.'); }
+            recordingsData.unshift(rec); saveMeta();
+            recState = 'idle';
+            resetRecUI('CASETE GUARDADO · REC PARA OTRA NOTA');
+            liveTranscript.textContent = IS_STANDALONE && !rec.transcript ? 'Casete guardado sin transcripción. Pulsa REC para otra nota, o ve a la caja de evidencias para compartir el audio.' : 'Casete guardado. Pulsa REC para grabar otra nota.';
+        }
+
+        function stopRecording() {
+            if (recState !== 'recording' && recState !== 'starting') return;
+            recState = 'stopping'; isRecording = false;
+            recStatus.textContent = 'GUARDANDO CASETE…';
+            bigRecBtn.textContent = 'STOP';
+            stopRecognition();
+            clearInterval(recTimerInt); recTimerInt = null;
+            // Red de seguridad: si onstop nunca llega (fallo conocido en iOS), guardamos igual con lo grabado.
+            stopSafetyTimer = setTimeout(() => { finalizeRecording(); }, 2500);
+            try {
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    try { mediaRecorder.requestData(); } catch(e) {}
+                    mediaRecorder.stop();
+                } else {
+                    finalizeRecording();
+                }
+            } catch(e) { finalizeRecording(); }
+        }
+
+        async function acquireStream() {
+            // Reutilizar el micrófono ya abierto: clave para notas consecutivas en iOS.
+            if (recStream && recStream.getAudioTracks().some(tr => tr.readyState === 'live')) return recStream;
+            releaseStream();
+            let timedOut = false;
+            const gum = navigator.mediaDevices.getUserMedia({ audio: true });
+            gum.then(s => { if (timedOut) { try { s.getTracks().forEach(tr => tr.stop()); } catch(e) {} } }).catch(() => {});
+            recStream = await Promise.race([
+                gum,
+                new Promise((_, rej) => setTimeout(() => { timedOut = true; rej(new Error('timeout-microfono')); }, 10000))
+            ]);
+            return recStream;
+        }
+        window.addEventListener('pagehide', () => { stopRecognition(); releaseStream(); });
 
         async function toggleRecording() {
-            if (isRecording) { isRecording = false; stopRecognition(); clearInterval(recTimerInt); mediaRecorder.stop(); return; }
+            if (recState === 'recording') { stopRecording(); return; }
+            if (recState === 'starting') { // cancelar arranque sin quedarse colgado en STOP
+                recState = 'stopping'; recStatus.textContent = 'CANCELANDO…'; return;
+            }
+            if (recState !== 'idle') return;
+            recState = 'starting'; recFinalized = false;
+            finalTranscript = ''; interimTranscript = '';
+            bigRecBtn.textContent = '…'; recStatus.textContent = 'ABRIENDO MICRÓFONO…';
             try {
-                recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) throw new Error('sin-grabadora');
+                await acquireStream();
+                if (recState !== 'starting') { recState = 'idle'; recFinalized = true; resetRecUI('PULSA REC Y HABLA'); return; }
                 const types = ['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm','audio/ogg'];
-                const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-                mediaRecorder = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
+                const mime = types.find(t => MediaRecorder.isTypeSupported(t));
+                try {
+                    mediaRecorder = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
+                } catch(e) { // stream reutilizado inservible: pedir uno nuevo una vez
+                    releaseStream(); await acquireStream();
+                    if (recState !== 'starting') { recState = 'idle'; recFinalized = true; resetRecUI('PULSA REC Y HABLA'); return; }
+                    mediaRecorder = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
+                }
                 audioChunks = [];
-                mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-                mediaRecorder.onstop = async () => {
-                    const duration = (Date.now() - recStart) / 1000;
-                    const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/mp4' });
-                    const now = new Date(); const id = Date.now();
-                    const rec = { id, labelText: 'Pág. ' + currentPage + ' - ' + now.getDate() + '/' + (now.getMonth()+1), createdAt: id, duration, transcript: (finalTranscript + interimTranscript).trim(), page: currentPage };
-                    try { await idbPut(id, blob); } catch(e) { alert('No se pudo guardar el audio en el teléfono.'); }
-                    recordingsData.unshift(rec); saveMeta();
-                    recordIndicator.classList.add('hidden'); recordBtn.style.color = '#a8a29e';
-                    bigRecBtn.classList.remove('recording'); bigRecBtn.textContent = 'REC'; recStatus.textContent = 'CASETE GUARDADO';
-                    recStream.getTracks().forEach(t => t.stop());
-                    setTimeout(() => goToArchiveBtn.click(), 600);
-                };
-                mediaRecorder.start(1000); isRecording = true; recStart = Date.now();
+                mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+                mediaRecorder.onstop = () => { finalizeRecording(); };
+                mediaRecorder.onerror = () => { finalizeRecording(); };
+                mediaRecorder.start(1000);
+                recState = 'recording'; isRecording = true; recStart = Date.now();
                 recordIndicator.classList.remove('hidden'); recordBtn.style.color = '#ef4444';
-                bigRecBtn.classList.add('recording'); bigRecBtn.textContent = 'STOP'; recStatus.textContent = 'GRABANDO EVIDENCIA';
-                liveTranscript.textContent = 'Escuchando…';
+                bigRecBtn.classList.add('recording'); bigRecBtn.textContent = 'STOP'; bigRecBtn.disabled = false;
+                recStatus.textContent = IS_STANDALONE ? 'GRABANDO AUDIO · PULSA STOP' : 'GRABANDO EVIDENCIA';
+                liveTranscript.textContent = IS_STANDALONE ? 'Grabando audio… La transcripción en vivo no está disponible en pantalla de inicio.' : 'Escuchando…';
                 recTimer.textContent = '00:00';
                 recTimerInt = setInterval(() => recTimer.textContent = fmtDur((Date.now()-recStart)/1000), 250);
                 startRecognition();
-            } catch (err) { alert('Se necesita acceso al micrófono. Guarda la web en Pantalla de Inicio o ve a Ajustes, Safari, Micrófono, Permitir.'); }
+            } catch (err) {
+                recState = 'idle'; isRecording = false; recFinalized = true;
+                releaseStream(); resetRecUI('SIN MICRÓFONO');
+                alert('Se necesita acceso al micrófono. Ve a Ajustes, Safari, Micrófono, Permitir. Si estás en pantalla de inicio y sigue fallando, graba desde Safari.');
+            }
         }
         recordBtn.addEventListener('click', toggleRecording);
         bigRecBtn.addEventListener('click', toggleRecording);
