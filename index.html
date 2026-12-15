@@ -186,14 +186,28 @@
   .libreta { overflow:auto; background:linear-gradient(180deg,#2e3a4a,#232c38);
     padding:18px 18px calc(env(safe-area-inset-bottom) + 18px); }
   .empty { color:#a99e8a; text-align:center; padding:28px 0; letter-spacing:.15em; font-size:13px; line-height:2; }
+  .menu { align-items:center; justify-content:center; gap:22px; padding:28px 22px calc(env(safe-area-inset-bottom) + 28px); background:radial-gradient(120% 90% at 50% 0%,#3a332b,#171310 70%); }
+  .menu h1 { color:#e8dcc3; font-size:20px; letter-spacing:.34em; text-align:center; margin:0; }
+  .menu p { color:#a99e8a; letter-spacing:.18em; font-size:12px; text-align:center; margin:0; }
+  .menu-btn { width:100%; max-width:420px; border:none; cursor:pointer; border-radius:20px; padding:34px 22px; color:#fff; text-align:center; box-shadow:0 8px 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35); }
+  .menu-btn:active { transform:translateY(4px); box-shadow:0 4px 0 rgba(0,0,0,.45); }
+  .menu-btn .big { display:block; font-size:30px; font-weight:900; letter-spacing:.24em; }
+  .menu-btn .small { display:block; margin-top:10px; font-size:13px; letter-spacing:.14em; opacity:.9; }
+  .menu-rec { background:linear-gradient(180deg,#8a6a35,#5c4520); }
+  .menu-diary { background:linear-gradient(180deg,#4d688c,#2b3c54); }
+  .back-btn { align-self:flex-start; border:none; cursor:pointer; border-radius:10px; padding:12px 16px; margin:0 0 12px; font-size:13px; font-weight:800; letter-spacing:.14em; color:#e8dcc3; background:#2b2622; box-shadow:0 3px 0 #000; }
+  .libreta .back-btn { background:#41597a; color:#fff; box-shadow:0 3px 0 #1d2735; }
 </style>
 </head>
 <body>
-<nav class="tabs" aria-label="Apartados">
-  <button class="tab active" id="tabGrabadora">● GRABADORA</button>
-  <button class="tab libreta-tab" id="tabLibreta">📓 LIBRETA</button>
-</nav>
-<section class="view active" id="viewGrabadora">
+<section class="view menu active" id="viewMenu" aria-label="Menú principal">
+  <h1>MENÚ PRINCIPAL</h1>
+  <p>¿QUÉ QUIERES HACER?</p>
+  <button class="menu-btn menu-diary" id="menuLibreta"><span class="big">📓 DIARIO</span><span class="small">VER LA LIBRETA DE POLICÍA</span></button>
+  <button class="menu-btn menu-rec" id="menuGrabadora"><span class="big">● GRABADORA</span><span class="small">GRABAR UNA NOTA DE VOZ</span></button>
+</section>
+<section class="view" id="viewGrabadora">
+  <div style="padding:calc(env(safe-area-inset-top) + 10px) 14px 0"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
 <div class="recorder">
   <span class="screw tl"></span><span class="screw tr"></span>
   <span class="screw bl"></span><span class="screw br"></span>
@@ -232,6 +246,7 @@
   </div>
 </div>
 <section class="view libreta" id="viewLibreta">
+    <button class="back-btn" data-back>← MENÚ PRINCIPAL</button>
     <h2 style="color:#e8dcc3;font-size:14px;letter-spacing:.3em;margin-bottom:14px">LIBRETA</h2>
     <div class="diary-head"><div class="badge">🛡️</div><h3>LIBRETA DE POLICÍA</h3>
       <p>DIARIO PERSONAL · SOLO PARA TI</p></div>
@@ -259,20 +274,20 @@
   var shareLastBtn = document.getElementById('shareLastBtn');
   var sheet = document.getElementById('sheet');
   var tapeList = document.getElementById('tapeList');
+  var viewMenu = document.getElementById('viewMenu');
   var viewGrabadora = document.getElementById('viewGrabadora');
   var viewLibreta = document.getElementById('viewLibreta');
-  var tabGrabadora = document.getElementById('tabGrabadora');
-  var tabLibreta = document.getElementById('tabLibreta');
   function showView(name){
-    var libreta = name === 'libreta';
-    viewGrabadora.classList.toggle('active', !libreta);
-    viewLibreta.classList.toggle('active', libreta);
-    tabGrabadora.classList.toggle('active', !libreta);
-    tabLibreta.classList.toggle('active', libreta);
-    if (libreta) renderDiary();
+    viewMenu.classList.toggle('active', name === 'menu');
+    viewGrabadora.classList.toggle('active', name === 'grabadora');
+    viewLibreta.classList.toggle('active', name === 'libreta');
+    if (name === 'libreta') renderDiary();
   }
-  tabGrabadora.onclick = function(){ showView('grabadora'); };
-  tabLibreta.onclick = function(){ showView('libreta'); };
+  document.getElementById('menuGrabadora').onclick = function(){ showView('grabadora'); };
+  document.getElementById('menuLibreta').onclick = function(){ showView('libreta'); };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-back]'), function(b){
+    b.onclick = function(){ sheet.classList.remove('open'); showView('menu'); };
+  });
   var diaryList = document.getElementById('diaryList');
   var diary = [];
 
@@ -366,6 +381,18 @@
     if (navigator.share){
       navigator.share({ title:title || 'Diario', text:text }).catch(function(){});
     } else copyText(text, null);
+  }
+  function ensureDiaryEntry(rec){
+    var found = diary.filter(function(e){ return e.recId === rec.id; })[0];
+    if (found){
+      if (rec.title && !found.title){ found.title = rec.title; saveDiary(found); }
+      return found;
+    }
+    var e = { id:'d' + Date.now() + Math.floor(Math.random()*1000),
+      createdAt:rec.createdAt, updatedAt:Date.now(),
+      title:rec.title || '', text:'', recId:rec.id };
+    diary.unshift(e); saveDiary(e);
+    return e;
   }
   function newDiaryEntry(rec){
     var now = rec ? rec.createdAt : Date.now();
@@ -538,8 +565,8 @@
     var id = Date.now();
     var rec = { id:id, createdAt:id, duration:duration, title:'' };
     idbPut(id, blob).then(function(){
-      recordings.unshift(rec); saveMeta();
-      setStatus('Guardado · REC para otra');
+      recordings.unshift(rec); saveMeta(); ensureDiaryEntry(rec);
+      setStatus('Guardado · entrada creada en la libreta · REC para otra');
       counterEl.textContent = fmt(duration);
     }).catch(function(){
       setStatus('No se pudo guardar');
@@ -625,7 +652,7 @@
       var saveTitle = function(){
         var v = titleInput.value.trim();
         if (v === (rec.title || '')) return;
-        rec.title = v; saveMeta();
+        rec.title = v; saveMeta(); ensureDiaryEntry(rec);
       };
       titleInput.addEventListener('blur', saveTitle);
       titleInput.addEventListener('keydown', function(e){
