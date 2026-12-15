@@ -197,6 +197,11 @@
   .menu-diary { background:linear-gradient(180deg,#4d688c,#2b3c54); }
   .back-btn { align-self:flex-start; border:none; cursor:pointer; border-radius:10px; padding:12px 16px; margin:0 0 12px; font-size:13px; font-weight:800; letter-spacing:.14em; color:#e8dcc3; background:#2b2622; box-shadow:0 3px 0 #000; }
   .libreta .back-btn { background:#41597a; color:#fff; box-shadow:0 3px 0 #1d2735; }
+  .topbar { position:sticky; top:0; z-index:30; flex:none; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; background:#171310; }
+  .topbar .back-btn { margin:0; width:100%; text-align:center; padding:16px; font-size:15px; }
+  .libreta .topbar { margin:-18px -18px 14px; background:#232c38; }
+  .transcript-note { color:#cbbd9d; font-size:12px; line-height:1.45; text-align:center; padding:2px 8px 0; }
+  .sheet h2 { position:sticky; top:-18px; background:#3c352e; padding:14px 0 10px; z-index:2; }
 </style>
 </head>
 <body>
@@ -207,7 +212,7 @@
   <button class="menu-btn menu-rec" id="menuGrabadora"><span class="big">● GRABADORA</span><span class="small">GRABAR UNA NOTA DE VOZ</span></button>
 </section>
 <section class="view" id="viewGrabadora">
-  <div style="padding:calc(env(safe-area-inset-top) + 10px) 14px 0"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
+  <div class="topbar"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
 <div class="recorder">
   <span class="screw tl"></span><span class="screw tr"></span>
   <span class="screw bl"></span><span class="screw br"></span>
@@ -233,6 +238,7 @@
     <button class="key" id="stopBtn"><span class="sq"></span>STOP</button>
     <button class="key" id="playBtn"><span class="tri"></span>PLAY</button>
   </div>
+  <div class="transcript-note" id="transcriptNote"></div>
   <div class="bottom-row">
     <button class="tapes-btn" id="tapesBtn">CASETES · 0</button>
     <button class="share-last" id="shareLastBtn" hidden>⬆ Compartir audio</button>
@@ -246,7 +252,7 @@
   </div>
 </div>
 <section class="view libreta" id="viewLibreta">
-    <button class="back-btn" data-back>← MENÚ PRINCIPAL</button>
+    <div class="topbar"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
     <h2 style="color:#e8dcc3;font-size:14px;letter-spacing:.3em;margin-bottom:14px">LIBRETA</h2>
     <div class="diary-head"><div class="badge">🛡️</div><h3>LIBRETA DE POLICÍA</h3>
       <p>DIARIO PERSONAL · SOLO PARA TI</p></div>
@@ -289,6 +295,50 @@
     b.onclick = function(){ sheet.classList.remove('open'); showView('menu'); };
   });
   var diaryList = document.getElementById('diaryList');
+  var transcriptNote = document.getElementById('transcriptNote');
+  var isStandalone = !!(window.navigator.standalone ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+  var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var canTranscribe = !!SpeechRec && !isStandalone;
+  var recognition = null, transcriptFinal = '', transcriptApplied = 0,
+      pendingTranscriptRecId = null;
+  transcriptNote.textContent = canTranscribe
+    ? 'En Safari, al grabar se intentará transcribir en directo y el texto irá solo a la libreta. El audio se guarda igual si falla.'
+    : 'En pantalla de inicio iOS no deja transcribir en directo: el audio se guarda y la entrada queda lista en la libreta para pegar o dictar el texto.';
+  function applyTranscript(){
+    if (!pendingTranscriptRecId) return;
+    var fresh = transcriptFinal.slice(transcriptApplied).trim();
+    if (!fresh) return;
+    var rec = recordings.filter(function(r){ return r.id === pendingTranscriptRecId; })[0];
+    if (!rec) return;
+    var e = ensureDiaryEntry(rec);
+    e.text = (e.text ? e.text.replace(/\s+$/,'') + ' ' : '') + fresh;
+    e.updatedAt = Date.now(); transcriptApplied = transcriptFinal.length;
+    saveDiary(e);
+    if (viewLibreta.classList.contains('active')) renderDiary();
+  }
+  function startTranscription(){
+    transcriptFinal = ''; transcriptApplied = 0; pendingTranscriptRecId = null;
+    if (!canTranscribe) return;
+    try {
+      recognition = new SpeechRec();
+      recognition.lang = 'es-ES'; recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onresult = function(ev){
+        for (var i = ev.resultIndex; i < ev.results.length; i++){
+          if (ev.results[i].isFinal)
+            transcriptFinal += ev.results[i][0].transcript + ' ';
+        }
+        applyTranscript();
+      };
+      recognition.onerror = function(){ /* el audio manda: se ignora */ };
+      recognition.onend = function(){ recognition = null; applyTranscript(); };
+      recognition.start();
+    } catch(e){ recognition = null; }
+  }
+  function stopTranscription(){
+    if (recognition){ try { recognition.stop(); } catch(e){} }
+  }
   var diary = [];
 
   function idb(){ return new Promise(function(res,rej){
@@ -525,6 +575,7 @@
       mediaRecorder.onstop = finalize;
       mediaRecorder.onerror = finalize;
       mediaRecorder.start(250);
+      startTranscription();
       recState = 'recording'; recStart = Date.now();
       document.body.classList.add('recording');
       setStatus('Grabando'); counterEl.textContent = '00:00';
@@ -538,11 +589,13 @@
   }
   function stopRecording(){
     if (recState === 'starting'){
+      stopTranscription();
       recState = 'idle'; finalized = true;
       recBtn.classList.remove('down'); setStatus('Lista'); return;
     }
     if (recState !== 'recording') return;
     recState = 'stopping'; setStatus('Guardando…'); clearInterval(timerInt);
+    stopTranscription();
     stopSafety = setTimeout(finalize, 2500);
     try {
       if (mediaRecorder && mediaRecorder.state !== 'inactive'){
@@ -566,7 +619,10 @@
     var rec = { id:id, createdAt:id, duration:duration, title:'' };
     idbPut(id, blob).then(function(){
       recordings.unshift(rec); saveMeta(); ensureDiaryEntry(rec);
-      setStatus('Guardado · entrada creada en la libreta · REC para otra');
+      pendingTranscriptRecId = rec.id; applyTranscript();
+      setStatus(transcriptFinal.trim()
+        ? 'Guardado · texto en la libreta · REC para otra'
+        : 'Guardado · entrada creada en la libreta · REC para otra');
       counterEl.textContent = fmt(duration);
     }).catch(function(){
       setStatus('No se pudo guardar');
