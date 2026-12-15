@@ -219,6 +219,20 @@
   #viewLibreta .thumbbar{background:rgba(35,44,56,.98)}
   .thumbbar .back-btn{width:100%;margin:0;padding:18px 16px;font-size:16px;border-radius:14px;text-align:center}
   .topbar{display:none!important}
+
+  .done-sheet{position:fixed;inset:0;background:rgba(10,8,6,.78);display:none;z-index:60;align-items:flex-end}
+  .done-sheet.open{display:flex}
+  .done-panel{width:100%;background:linear-gradient(180deg,#f3ead2,#e2d2ab);border-radius:24px 24px 0 0;padding:24px 20px calc(env(safe-area-inset-bottom) + 22px);box-shadow:0 -10px 34px rgba(0,0,0,.65)}
+  .done-panel h2{color:#3d2c14;font-size:24px;margin-bottom:8px}
+  .done-panel p{color:#5c4a2c;font-size:16px;line-height:1.45;margin-bottom:18px}
+  .done-btn{display:block;width:100%;border:none;cursor:pointer;border-radius:16px;padding:19px 16px;margin-top:12px;font-size:17px;font-weight:900;text-align:center;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+  .done-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .done-diary{background:linear-gradient(180deg,#4d688c,#2b3c54)}
+  .done-notes{background:linear-gradient(180deg,#7fb069,#5c8a4a)}
+  .done-again{background:linear-gradient(180deg,#8a6a35,#5c4520)}
+  .howto{background:#fff8df;border:2px dashed #b89b5e;border-radius:14px;padding:14px 16px;margin:0 0 14px;color:#3d2c14;font-size:15px;line-height:1.5}
+  .howto b{display:block;margin-bottom:6px;font-size:16px}
+  .entry-help{background:rgba(65,89,122,.12);border-left:4px solid #41597a;border-radius:8px;padding:10px 12px;margin:8px 0;color:#243447;font-size:15px;line-height:1.45;font-family:-apple-system,sans-serif}
 </style>
 </head>
 <body>
@@ -232,7 +246,7 @@
 <div class="recorder">
   <span class="screw tl"></span><span class="screw tr"></span>
   <span class="screw bl"></span><span class="screw br"></span>
-  <div class="brand"><span class="name">GRABADORA</span><span class="model">CASETE · SOLO AUDIO</span></div>
+  <div class="brand"><span class="name">GRABADORA</span></div>
   <div class="window">
     <div class="cassette">
       <div class="label"><span class="side">A</span><span class="mins">DIARIO DE VOZ</span></div>
@@ -240,7 +254,7 @@
         <div class="reel"><div class="hub"><i></i><i></i><i></i></div></div>
         <div class="reel"><div class="hub"><i></i><i></i><i></i></div></div>
       </div>
-      <div class="foot"><span>● REC</span><span>NORMAL POSITION</span></div>
+      
     </div>
   </div>
   <div class="meter-row">
@@ -248,7 +262,7 @@
     <div class="lamp"></div>
     <div class="status" id="status">Lista</div>
   </div>
-  <div class="speaker"><div class="mic"><i></i>MIC</div></div>
+  <div class="speaker"></div>
   <div class="keys">
     <button class="key" id="recBtn"><span class="dot"></span>REC</button>
     <button class="key" id="stopBtn"><span class="sq"></span>STOP</button>
@@ -257,11 +271,19 @@
   <div class="transcript-note" id="transcriptNote"></div>
   <div class="bottom-row">
     <button class="tapes-btn" id="tapesBtn">CASETES · 0</button>
-    <button class="share-last" id="shareLastBtn" hidden>⬆ Compartir audio</button>
   </div>
 </div>
   <div class="thumbbar"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
 </section>
+<div class="done-sheet" id="doneSheet" role="dialog" aria-label="Nota guardada">
+  <div class="done-panel">
+    <h2>✓ Nota guardada</h2>
+    <p>Ya tienes el audio y su entrada creada en la libreta. ¿Qué quieres hacer ahora?</p>
+    <button class="done-btn done-diary" id="doneDiaryBtn">📓 Ver entrada en la libreta</button>
+    <button class="done-btn done-notes" id="doneNotesBtn">⬆ Compartir audio a Notas para transcribir</button>
+    <button class="done-btn done-again" id="doneAgainBtn">● Grabar otra nota</button>
+  </div>
+</div>
 <div class="sheet" id="sheet">
   <div class="panel">
     <h2>CASETES <button id="closeSheet" aria-label="Cerrar">✕</button></h2>
@@ -276,8 +298,9 @@
     <div class="diary-tools">
       <button id="newEntryBtn">＋ Nueva entrada</button>
       <button id="copyAllBtn">⧉ Copiar todo el diario</button>
-      <button id="shareAllBtn">⬆ Compartir texto</button>
     </div>
+    <div class="howto"><b>¿Cómo paso una nota a texto?</b>
+      En Safari puede aparecer solo si la transcripción funciona. Desde el icono: comparte el audio a Notas, copia allí la transcripción y pégala en su entrada. También puedes tocar la entrada y dictar con el micrófono del teclado.</div>
     <div id="diaryList"></div>
   </div>
   <div class="thumbbar"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
@@ -296,7 +319,8 @@
   var stopBtn = document.getElementById('stopBtn');
   var playBtn = document.getElementById('playBtn');
   var tapesBtn = document.getElementById('tapesBtn');
-  var shareLastBtn = document.getElementById('shareLastBtn');
+  var doneSheet = document.getElementById('doneSheet');
+  var lastRec = null;
   var sheet = document.getElementById('sheet');
   var tapeList = document.getElementById('tapeList');
   var viewMenu = document.getElementById('viewMenu');
@@ -322,8 +346,8 @@
   var recognition = null, transcriptFinal = '', transcriptApplied = 0,
       pendingTranscriptRecId = null;
   transcriptNote.textContent = canTranscribe
-    ? 'En Safari, al grabar se intentará transcribir en directo y el texto irá solo a la libreta. El audio se guarda igual si falla.'
-    : 'En pantalla de inicio iOS no deja transcribir en directo: el audio se guarda y la entrada queda lista en la libreta para pegar o dictar el texto.';
+    ? '1. Pulsa REC y habla. 2. Pulsa STOP. 3. Elige qué hacer con la nota.'
+    : '1. Pulsa REC y habla. 2. Pulsa STOP. 3. Elige qué hacer con la nota.';
   function applyTranscript(){
     if (!pendingTranscriptRecId) return;
     var fresh = transcriptFinal.slice(transcriptApplied).trim();
@@ -518,6 +542,11 @@
       };
       actions.appendChild(copy); actions.appendChild(share); actions.appendChild(del);
       item.appendChild(date); item.appendChild(title);
+      if (e.recId && !(e.text||'').trim()){
+        var help = document.createElement('div'); help.className='entry-help';
+        help.textContent = 'Para pasarla a texto: en Safari puede aparecer solo. Desde el icono, comparte el audio a Notas, copia la transcripción y pégala aquí; o dicta con el micrófono del teclado.';
+        item.appendChild(help);
+      }
       item.appendChild(ta); item.appendChild(actions);
       diaryList.appendChild(item);
     });
@@ -525,7 +554,6 @@
 
   function updateCounts(){
     tapesBtn.textContent = 'CASETES · ' + recordings.length;
-    shareLastBtn.hidden = !recordings.length;
   }
   function saveMeta(){
     recordings.forEach(function(rec){ idbPutMeta(rec).catch(function(){}); });
@@ -639,10 +667,10 @@
     idbPut(id, blob).then(function(){
       recordings.unshift(rec); saveMeta(); ensureDiaryEntry(rec);
       pendingTranscriptRecId = rec.id; applyTranscript();
-      setStatus(transcriptFinal.trim()
-        ? 'Guardado · texto en la libreta · REC para otra'
-        : 'Guardado · entrada creada en la libreta · REC para otra');
+      lastRec = rec;
+      setStatus(transcriptFinal.trim() ? 'Guardado · texto en la libreta' : 'Guardado');
       counterEl.textContent = fmt(duration);
+      doneSheet.classList.add('open');
     }).catch(function(){
       setStatus('No se pudo guardar');
       alert('No se pudo guardar el audio en el teléfono.');
@@ -752,6 +780,19 @@
     });
   }
 
+  document.getElementById('doneDiaryBtn').onclick = function(){
+    doneSheet.classList.remove('open');
+    if (lastRec) openDiaryForRec(lastRec); else showView('libreta');
+  };
+  document.getElementById('doneNotesBtn').onclick = function(){
+    doneSheet.classList.remove('open');
+    if (lastRec) shareRec(lastRec);
+  };
+  document.getElementById('doneAgainBtn').onclick = function(){
+    doneSheet.classList.remove('open'); setStatus('Lista'); counterEl.textContent='00:00';
+  };
+  doneSheet.addEventListener('click', function(e){
+    if (e.target === doneSheet) doneSheet.classList.remove('open'); });
   recBtn.onclick = startRecording;
   stopBtn.onclick = function(){
     if (recState === 'recording' || recState === 'starting') stopRecording();
@@ -761,8 +802,6 @@
     if (playingId){ stopPlayback(); setStatus('Lista'); return; }
     if (recordings.length) playRec(recordings[0]); else setStatus('Sin casetes');
   };
-  shareLastBtn.onclick = function(){
-    if (recordings.length) shareRec(recordings[0]); };
   tapesBtn.onclick = function(){ renderList(); sheet.classList.add('open'); };
   document.getElementById('closeSheet').onclick = function(){
     sheet.classList.remove('open'); };
@@ -773,10 +812,6 @@
   document.getElementById('copyAllBtn').onclick = function(){
     if (!diary.length){ alert('El diario está vacío todavía.'); return; }
     copyText(allDiaryText(), this);
-  };
-  document.getElementById('shareAllBtn').onclick = function(){
-    if (!diary.length){ alert('El diario está vacío todavía.'); return; }
-    shareText(allDiaryText(), 'Diario');
   };
 
   loadMeta();
