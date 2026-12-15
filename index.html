@@ -94,6 +94,14 @@
   .tapes-btn { border:none; cursor:pointer; border-radius:10px; padding:14px;
     background:rgba(0,0,0,.35); color:#e8dcc3; font-size:13px; font-weight:800; letter-spacing:.3em;
     box-shadow:inset 0 2px 6px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.10); }
+  .bottom-row { display:flex; gap:10px; }
+  .bottom-row .tapes-btn { flex:1; }
+  .share-last { flex:1; border:none; cursor:pointer; border-radius:10px; padding:14px 8px;
+    background:linear-gradient(180deg,#7fb069,#5c8a4a); color:#fff; font-size:13px;
+    font-weight:800; letter-spacing:.12em;
+    box-shadow:0 4px 0 #3c5c30, 0 8px 12px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35); }
+  .share-last:active { transform:translateY(3px); box-shadow:0 1px 0 #3c5c30; }
+  .share-last[hidden] { display:none; }
   .sheet { position:fixed; inset:0; background:rgba(10,8,6,.72); display:none; z-index:10; }
   .sheet.open { display:block; }
   .sheet .panel { position:absolute; left:0; right:0; bottom:0; max-height:78dvh; overflow:auto;
@@ -103,7 +111,7 @@
   .sheet h2 { color:#e8dcc3; font-size:14px; letter-spacing:.3em; margin-bottom:14px;
     display:flex; justify-content:space-between; align-items:center; }
   .sheet h2 button { background:none; border:none; color:#cbbd9d; font-size:22px; cursor:pointer; padding:4px 8px; }
-  .tape-item { display:flex; align-items:center; gap:12px; padding:12px; margin-bottom:10px;
+  .tape-item { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:12px; margin-bottom:10px;
     border-radius:12px; background:linear-gradient(165deg,#efe3c8,#ddcba4);
     box-shadow:0 3px 8px rgba(0,0,0,.45); }
   .tape-item .info { flex:1; min-width:0; }
@@ -113,6 +121,11 @@
     flex:none; font-size:17px; background:#38302a; color:#efe6d2; box-shadow:0 3px 0 #1b1713; }
   .tape-item button:active { transform:translateY(2px); box-shadow:0 1px 0 #1b1713; }
   .tape-item button.del { background:transparent; color:#8a5a4a; box-shadow:none; font-size:20px; }
+  .tape-item button.share-audio { width:100%; height:auto; border-radius:10px; padding:13px;
+    background:linear-gradient(180deg,#7fb069,#5c8a4a); color:#fff; font-size:14px;
+    font-weight:800; letter-spacing:.12em;
+    box-shadow:0 4px 0 #3c5c30, inset 0 1px 0 rgba(255,255,255,.35); }
+  .tape-item button.share-audio:active { transform:translateY(3px); box-shadow:0 1px 0 #3c5c30; }
   .empty { color:#a99e8a; text-align:center; padding:28px 0; letter-spacing:.15em; font-size:13px; line-height:2; }
 </style>
 </head>
@@ -142,7 +155,10 @@
     <button class="key" id="stopBtn"><span class="sq"></span>STOP</button>
     <button class="key" id="playBtn"><span class="tri"></span>PLAY</button>
   </div>
-  <button class="tapes-btn" id="tapesBtn">CASETES · 0</button>
+  <div class="bottom-row">
+    <button class="tapes-btn" id="tapesBtn">CASETES · 0</button>
+    <button class="share-last" id="shareLastBtn" hidden>⬆ Compartir audio</button>
+  </div>
 </div>
 <div class="sheet" id="sheet">
   <div class="panel">
@@ -164,6 +180,7 @@
   var stopBtn = document.getElementById('stopBtn');
   var playBtn = document.getElementById('playBtn');
   var tapesBtn = document.getElementById('tapesBtn');
+  var shareLastBtn = document.getElementById('shareLastBtn');
   var sheet = document.getElementById('sheet');
   var tapeList = document.getElementById('tapeList');
 
@@ -186,6 +203,7 @@
   function saveMeta(){
     try { localStorage.setItem('detectiveCasetes_v4', JSON.stringify(recordings)); } catch(e){}
     tapesBtn.textContent = 'CASETES · ' + recordings.length;
+    shareLastBtn.hidden = !recordings.length;
   }
   function loadMeta(){
     try {
@@ -348,13 +366,14 @@
       play.textContent = '▶'; play.title = 'Escuchar';
       play.onclick = function(){ playRec(rec); };
       var share = document.createElement('button');
-      share.textContent = '⬆'; share.title = 'Compartir audio';
+      share.className = 'share-audio';
+      share.textContent = '⬆ Compartir audio';
       share.onclick = function(){ shareRec(rec); };
       var del = document.createElement('button');
       del.className = 'del'; del.textContent = '✕'; del.title = 'Borrar';
       del.onclick = function(){ deleteRec(rec); };
       item.appendChild(info); item.appendChild(play);
-      item.appendChild(share); item.appendChild(del);
+      item.appendChild(del); item.appendChild(share);
       tapeList.appendChild(item);
     });
   }
@@ -368,6 +387,8 @@
     if (playingId){ stopPlayback(); setStatus('Lista'); return; }
     if (recordings.length) playRec(recordings[0]); else setStatus('Sin casetes');
   };
+  shareLastBtn.onclick = function(){
+    if (recordings.length) shareRec(recordings[0]); };
   tapesBtn.onclick = function(){ renderList(); sheet.classList.add('open'); };
   document.getElementById('closeSheet').onclick = function(){
     sheet.classList.remove('open'); };
