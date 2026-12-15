@@ -137,6 +137,39 @@
     font-weight:800; letter-spacing:.12em;
     box-shadow:0 4px 0 #3c5c30, inset 0 1px 0 rgba(255,255,255,.35); }
   .tape-item button.share-audio:active { transform:translateY(3px); box-shadow:0 1px 0 #3c5c30; }
+  .diary-panel { background:linear-gradient(180deg,#2e3a4a,#232c38) !important; }
+  .diary-head { text-align:center; color:#e8dcc3; margin-bottom:12px; }
+  .diary-head .badge { font-size:26px; }
+  .diary-head h3 { letter-spacing:.35em; font-size:16px; margin:4px 0 2px; }
+  .diary-head p { color:#a9b4c2; font-size:11px; letter-spacing:.22em; }
+  .diary-tools { display:flex; gap:8px; margin-bottom:12px; }
+  .diary-tools button { flex:1; border:none; cursor:pointer; border-radius:10px; padding:13px 6px;
+    font-size:12px; font-weight:800; letter-spacing:.08em; color:#fff;
+    background:linear-gradient(180deg,#5c7a9e,#41597a); box-shadow:0 4px 0 #2b3c54; }
+  .diary-tools button:active { transform:translateY(3px); box-shadow:0 1px 0 #2b3c54; }
+  .diary-entry { position:relative; margin-bottom:14px; border-radius:6px; padding:14px 14px 12px 34px;
+    background:repeating-linear-gradient(180deg,#f6efdc 0 27px,#d9e2ec 27px 28px);
+    box-shadow:0 4px 10px rgba(0,0,0,.5); }
+  .diary-entry::before { content:""; position:absolute; top:0; bottom:0; left:24px; width:2px;
+    background:rgba(192,57,43,.55); }
+  .diary-entry .d-date { font-family:Menlo,monospace; font-size:12px; font-weight:700;
+    letter-spacing:.14em; color:#7a2e22; text-transform:uppercase; }
+  .diary-entry .d-title { width:100%; border:none; outline:none; background:transparent;
+    font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive; font-size:21px;
+    color:#243447; padding:4px 0 0; -webkit-appearance:none; appearance:none; }
+  .diary-entry textarea { width:100%; border:none; outline:none; resize:vertical; min-height:112px;
+    background:transparent; font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;
+    font-size:19px; line-height:28px; color:#2c3e55; padding:0;
+    user-select:text; -webkit-user-select:text; -webkit-appearance:none; appearance:none; }
+  .diary-entry .d-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .diary-entry .d-actions button { border:none; cursor:pointer; border-radius:8px; padding:10px 12px;
+    font-size:12px; font-weight:800; letter-spacing:.06em; color:#fff;
+    background:#41597a; box-shadow:0 3px 0 #2b3c54; }
+  .diary-entry .d-actions button:active { transform:translateY(2px); box-shadow:0 1px 0 #2b3c54; }
+  .diary-entry .d-actions button.d-del { background:transparent; color:#8a5a4a; box-shadow:none; }
+  .tape-item button.to-diary { width:100%; height:auto; border-radius:10px; padding:13px;
+    background:linear-gradient(180deg,#5c7a9e,#41597a); color:#fff; font-size:14px;
+    font-weight:800; letter-spacing:.12em; box-shadow:0 4px 0 #2b3c54; }
   .empty { color:#a99e8a; text-align:center; padding:28px 0; letter-spacing:.15em; font-size:13px; line-height:2; }
 </style>
 </head>
@@ -168,6 +201,7 @@
   </div>
   <div class="bottom-row">
     <button class="tapes-btn" id="tapesBtn">CASETES · 0</button>
+    <button class="tapes-btn" id="diaryBtn">📓 DIARIO</button>
     <button class="share-last" id="shareLastBtn" hidden>⬆ Compartir audio</button>
   </div>
 </div>
@@ -175,6 +209,19 @@
   <div class="panel">
     <h2>CASETES <button id="closeSheet" aria-label="Cerrar">✕</button></h2>
     <div id="tapeList"></div>
+  </div>
+</div>
+<div class="sheet" id="diarySheet">
+  <div class="panel diary-panel">
+    <h2>DIARIO <button id="closeDiary" aria-label="Cerrar">✕</button></h2>
+    <div class="diary-head"><div class="badge">🛡️</div><h3>LIBRETA DE POLICÍA</h3>
+      <p>DIARIO PERSONAL · SOLO PARA TI</p></div>
+    <div class="diary-tools">
+      <button id="newEntryBtn">＋ Nueva entrada</button>
+      <button id="copyAllBtn">⧉ Copiar todo el diario</button>
+      <button id="shareAllBtn">⬆ Compartir texto</button>
+    </div>
+    <div id="diaryList"></div>
   </div>
 </div>
 <script>
@@ -194,13 +241,18 @@
   var shareLastBtn = document.getElementById('shareLastBtn');
   var sheet = document.getElementById('sheet');
   var tapeList = document.getElementById('tapeList');
+  var diaryBtn = document.getElementById('diaryBtn');
+  var diarySheet = document.getElementById('diarySheet');
+  var diaryList = document.getElementById('diaryList');
+  var diary = [];
 
   function idb(){ return new Promise(function(res,rej){
-    var r = indexedDB.open('libretaPoliciaDB',2);
+    var r = indexedDB.open('libretaPoliciaDB',3);
     r.onupgradeneeded = function(){
       var db = r.result;
       if (!db.objectStoreNames.contains('audios')) db.createObjectStore('audios');
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('diario')) db.createObjectStore('diario');
     };
     r.onsuccess = function(){ res(r.result); };
     r.onerror = function(){ rej(r.error); };
@@ -224,6 +276,126 @@
     var rq = db.transaction('meta').objectStore('meta').getAll();
     rq.onsuccess = function(){ res(rq.result || []); };
     rq.onerror = function(){ rej(rq.error); }; }); }); }
+
+  function idbPutDiary(e){ return idb().then(function(db){ return new Promise(function(res,rej){
+    var tx = db.transaction('diario','readwrite'); tx.objectStore('diario').put(e, e.id);
+    tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); }; }); }); }
+  function idbDelDiary(id){ return idb().then(function(db){ return new Promise(function(res,rej){
+    var tx = db.transaction('diario','readwrite'); tx.objectStore('diario').delete(id);
+    tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); }; }); }); }
+  function idbAllDiary(){ return idb().then(function(db){ return new Promise(function(res,rej){
+    var rq = db.transaction('diario').objectStore('diario').getAll();
+    rq.onsuccess = function(){ res(rq.result || []); };
+    rq.onerror = function(){ rej(rq.error); }; }); }); }
+  function saveDiary(entry){
+    if (entry) idbPutDiary(entry).catch(function(){});
+    try { localStorage.setItem('libretaDiario_v1', JSON.stringify(diary)); } catch(e){}
+  }
+  function loadDiary(){
+    try { diary = JSON.parse(localStorage.getItem('libretaDiario_v1') || '[]')
+      .filter(function(e){ return e && e.id; }); } catch(e){ diary = []; }
+    idbAllDiary().then(function(entries){
+      var byId = {};
+      diary.forEach(function(e){ byId[e.id] = e; });
+      entries.forEach(function(e){
+        if (!e || !e.id) return;
+        if (!byId[e.id] || (e.updatedAt||0) > (byId[e.id].updatedAt||0)) byId[e.id] = e;
+      });
+      diary = Object.keys(byId).map(function(k){ return byId[k]; });
+      diary.sort(function(a,b){ return b.createdAt - a.createdAt; });
+      saveDiary();
+      if (diarySheet.classList.contains('open')) renderDiary();
+    }).catch(function(){});
+  }
+  function entryText(e){
+    var head = fmtDate(e.createdAt) + (e.title ? ' — ' + e.title : '');
+    return head + '\n' + (e.text || '').trim();
+  }
+  function allDiaryText(){
+    return diary.slice().sort(function(a,b){ return a.createdAt - b.createdAt; })
+      .map(entryText).join('\n\n');
+  }
+  function copyText(text, btn){
+    var done = function(){
+      if (!btn) return;
+      var old = btn.textContent; btn.textContent = '✓ Copiado';
+      setTimeout(function(){ btn.textContent = old; }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try { document.execCommand('copy'); } catch(e){}
+    document.body.removeChild(ta);
+  }
+  function shareText(text, title){
+    if (navigator.share){
+      navigator.share({ title:title || 'Diario', text:text }).catch(function(){});
+    } else copyText(text, null);
+  }
+  function newDiaryEntry(rec){
+    var now = rec ? rec.createdAt : Date.now();
+    var e = { id:'d' + Date.now() + Math.floor(Math.random()*1000),
+      createdAt:now, updatedAt:Date.now(),
+      title: rec ? (rec.title || '') : '', text:'', recId: rec ? rec.id : null };
+    diary.unshift(e); saveDiary(e);
+    sheet.classList.remove('open');
+    renderDiary(); diarySheet.classList.add('open');
+    var ta = diaryList.querySelector('textarea');
+    if (ta) setTimeout(function(){ ta.focus(); }, 80);
+    return e;
+  }
+  function openDiaryForRec(rec){
+    var found = diary.filter(function(e){ return e.recId === rec.id; })[0];
+    sheet.classList.remove('open');
+    if (!found){ newDiaryEntry(rec); return; }
+    if (rec.title && !found.title){ found.title = rec.title; saveDiary(found); }
+    renderDiary(); diarySheet.classList.add('open');
+  }
+  function renderDiary(){
+    diaryList.innerHTML = '';
+    if (!diary.length){
+      diaryList.innerHTML = '<div class="empty">LIBRETA EN BLANCO<br>CREA TU PRIMERA ENTRADA<br>Y PEGA O DICTA LA TRANSCRIPCIÓN</div>';
+      return;
+    }
+    diary.forEach(function(e){
+      var item = document.createElement('div'); item.className = 'diary-entry';
+      var date = document.createElement('div'); date.className = 'd-date';
+      date.textContent = fmtDate(e.createdAt);
+      var title = document.createElement('input'); title.className = 'd-title';
+      title.type = 'text'; title.maxLength = 80; title.placeholder = 'Título…';
+      title.value = e.title || ''; title.autocomplete = 'off';
+      title.setAttribute('aria-label','Título de la entrada');
+      var ta = document.createElement('textarea');
+      ta.placeholder = 'Pega aquí la transcripción o dicta con el micrófono del teclado…';
+      ta.value = e.text || '';
+      ta.setAttribute('aria-label','Texto de la entrada');
+      var touch = function(){ e.title = title.value; e.text = ta.value;
+        e.updatedAt = Date.now(); saveDiary(e); };
+      title.addEventListener('input', touch);
+      ta.addEventListener('input', touch);
+      var actions = document.createElement('div'); actions.className = 'd-actions';
+      var copy = document.createElement('button'); copy.textContent = '⧉ Copiar entrada';
+      copy.onclick = function(){ touch(); copyText(entryText(e), copy); };
+      var share = document.createElement('button'); share.textContent = '⬆ Compartir texto';
+      share.onclick = function(){ touch(); shareText(entryText(e), e.title || 'Diario'); };
+      var del = document.createElement('button'); del.className = 'd-del';
+      del.textContent = '✕ Borrar';
+      del.onclick = function(){
+        if (!confirm('¿Borrar esta entrada del diario?')) return;
+        diary = diary.filter(function(x){ return x.id !== e.id; });
+        idbDelDiary(e.id).catch(function(){}); saveDiary(); renderDiary();
+      };
+      actions.appendChild(copy); actions.appendChild(share); actions.appendChild(del);
+      item.appendChild(date); item.appendChild(title);
+      item.appendChild(ta); item.appendChild(actions);
+      diaryList.appendChild(item);
+    });
+  }
 
   function updateCounts(){
     tapesBtn.textContent = 'CASETES · ' + recordings.length;
@@ -437,8 +609,13 @@
       var del = document.createElement('button');
       del.className = 'del'; del.textContent = '✕'; del.title = 'Borrar';
       del.onclick = function(){ deleteRec(rec); };
+      var toDiary = document.createElement('button');
+      toDiary.className = 'to-diary';
+      toDiary.textContent = '📓 Escribir en el diario';
+      toDiary.onclick = function(){ openDiaryForRec(rec); };
       item.appendChild(info); item.appendChild(play);
       item.appendChild(del); item.appendChild(label); item.appendChild(share);
+      item.appendChild(toDiary);
       tapeList.appendChild(item);
     });
   }
@@ -460,7 +637,23 @@
   sheet.addEventListener('click', function(e){
     if (e.target === sheet) sheet.classList.remove('open'); });
 
+  diaryBtn.onclick = function(){ renderDiary(); diarySheet.classList.add('open'); };
+  document.getElementById('closeDiary').onclick = function(){
+    diarySheet.classList.remove('open'); };
+  diarySheet.addEventListener('click', function(e){
+    if (e.target === diarySheet) diarySheet.classList.remove('open'); });
+  document.getElementById('newEntryBtn').onclick = function(){ newDiaryEntry(null); };
+  document.getElementById('copyAllBtn').onclick = function(){
+    if (!diary.length){ alert('El diario está vacío todavía.'); return; }
+    copyText(allDiaryText(), this);
+  };
+  document.getElementById('shareAllBtn').onclick = function(){
+    if (!diary.length){ alert('El diario está vacío todavía.'); return; }
+    shareText(allDiaryText(), 'Diario');
+  };
+
   loadMeta();
+  loadDiary();
 })();
 </script>
 </body>
