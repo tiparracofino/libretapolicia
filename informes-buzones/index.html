@@ -3,28 +3,78 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Informes">
 <title>Informes · 1974</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:"Courier New",monospace;background:#243447;color:#222}
-header{background:#16283d;color:#e8d9a8;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;text-align:center;border-bottom:4px double #c9a84c}
-header h1{margin:0;font-size:20px;letter-spacing:2px}header p{margin:4px 0 0;font-size:12px}
-main{padding:16px 14px calc(90px + env(safe-area-inset-bottom));max-width:720px;margin:auto}
-.btn{display:block;width:100%;padding:15px;margin:10px 0;border:2px solid #16283d;background:#c9a84c;color:#16283d;font:700 16px "Courier New";border-radius:4px}
-.btn.alt{background:#f4ecd8}.btn.danger{background:#8b2e2e;color:#fff;border-color:#5c1d1d}
-.drawer{background:linear-gradient(#5a4632,#3e2f21);border:6px solid #2b2016;border-radius:6px;padding:12px;box-shadow:inset 0 0 30px #0008}
-.folder{background:linear-gradient(90deg,#d8bd7a,#e9d49a);border:1px solid #a8894a;border-radius:3px 12px 3px 3px;padding:14px;margin:10px 0;box-shadow:0 3px 5px #0007;cursor:pointer}
-.folder b{font-size:16px}.folder span{display:block;font-size:13px;margin-top:4px}
-.tab{display:inline-block;background:#b33;color:#fff;padding:2px 8px;font-size:11px;letter-spacing:1px;transform:rotate(-2deg)}
-.sheet{position:relative;background:repeating-linear-gradient(#f7f0dc,#f7f0dc 27px,#e7ddc2 28px);padding:22px 18px;border:1px solid #cbbd96;box-shadow:0 6px 18px #0009}
-.stamp{position:absolute;top:14px;right:12px;color:#a33;border:3px double #a33;padding:3px 8px;transform:rotate(6deg);font-weight:700;font-size:12px}
-label{display:block;font-weight:700;margin:16px 0 5px;font-size:13px;letter-spacing:1px}
-input,textarea{width:100%;font:16px "Courier New";background:#fffdf4aa;border:0;border-bottom:2px solid #8a7a55;padding:9px}
-textarea{min-height:82px;resize:vertical}
-.photos{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px}
-.photo{position:relative;background:#fff;padding:7px 7px 22px;box-shadow:0 4px 8px #0006;transform:rotate(-2deg);width:46%}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Courier New",Courier,monospace;color:#2a2419;
+background:
+ radial-gradient(ellipse at 20% 0%,#4a3b28 0,transparent 55%),
+ radial-gradient(ellipse at 90% 100%,#33271a 0,transparent 50%),
+ repeating-linear-gradient(93deg,#3b2f22 0 46px,#362b1f 46px 92px),#3b2f22}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.5;mix-blend-mode:multiply;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+header{position:relative;color:#e6d7ab;padding:calc(16px + env(safe-area-inset-top)) 16px 14px;text-align:center;
+background:linear-gradient(180deg,#2e3d4f,#22303f 70%,#1c2937);border-bottom:5px double #b08d3e;box-shadow:0 4px 14px #000a}
+header h1{margin:0;font-size:20px;letter-spacing:3px;text-shadow:1px 1px 0 #000,0 0 6px #0006}
+header p{margin:5px 0 0;font-size:12px;letter-spacing:2px;opacity:.85}
+main{padding:16px 12px calc(90px + env(safe-area-inset-bottom));max-width:720px;margin:auto}
+.btn{display:block;width:100%;padding:15px;margin:11px 0;border:2px solid #1c2937;color:#1c2937;
+font:700 16px "Courier New";letter-spacing:1px;border-radius:3px;cursor:pointer;
+background:linear-gradient(180deg,#d9ba63,#c2a24c);box-shadow:0 3px 0 #6d5722,0 6px 10px #0007,inset 0 1px 0 #fff7}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #6d5722}
+.btn.alt{background:linear-gradient(180deg,#f0e6cb,#e2d4ae)}
+.btn.danger{background:linear-gradient(180deg,#9c3838,#7c2a2a);color:#f6e8e8;border-color:#571c1c;box-shadow:0 3px 0 #451414,0 6px 10px #0007}
+.drawer{position:relative;border:7px solid #241a10;border-radius:5px;padding:14px 12px 18px;
+background:linear-gradient(180deg,#5d4830,#463522 55%,#382a1b);
+box-shadow:inset 0 0 42px #000c,inset 0 14px 18px #fff2,0 10px 24px #000a}
+.drawer:before{content:"";position:absolute;left:50%;top:6px;transform:translateX(-50%);width:86px;height:20px;
+border:2px solid #8f7136;border-radius:3px;background:linear-gradient(180deg,#e8d9a8,#cbb26f);
+box-shadow:inset 0 0 8px #7a5f2488}
+.folder{position:relative;margin:16px 2px 0;padding:15px 14px 13px;cursor:pointer;color:#33270f;
+background:
+ radial-gradient(circle at 88% 18%,transparent 26px,rgba(122,79,32,.20) 27px,rgba(122,79,32,.34) 30px,transparent 34px),
+ linear-gradient(96deg,#cfa95e,#e3c67f 45%,#d3af63);
+border:1px solid #9a7a3c;border-radius:3px 14px 3px 3px;
+box-shadow:0 4px 7px #0009,inset 0 1px 0 #fff8,inset 0 -12px 18px #8a642633}
+.folder:nth-child(odd){transform:rotate(-.5deg)}
+.folder:nth-child(even){transform:rotate(.45deg)}
+.folder b{font-size:16px;text-shadow:0 0 1px #33270f66}
+.folder span{display:block;font-size:13px;margin-top:4px}
+.tab{display:inline-block!important;background:#a33;color:#f7ead0;padding:2px 9px;font-size:11px;font-weight:700;
+letter-spacing:1.5px;transform:rotate(-2deg);box-shadow:1px 2px 3px #0007;opacity:.92}
+.sheet{position:relative;padding:26px 19px 30px;transform:rotate(-.25deg);
+background:
+ radial-gradient(circle at 84% 9%,transparent 34px,rgba(122,79,32,.13) 35px,rgba(122,79,32,.30) 39px,rgba(122,79,32,.10) 43px,transparent 48px),
+ radial-gradient(circle at 8% 72%,transparent 20px,rgba(122,79,32,.16) 21px,rgba(122,79,32,.28) 24px,transparent 29px),
+ radial-gradient(ellipse at 50% 0%,rgba(120,90,40,.20),transparent 55%),
+ repeating-linear-gradient(#f3ead2,#f3ead2 27px,#e4d6b4 28px);
+border:1px solid #b8a678;
+box-shadow:0 10px 26px #000b,inset 0 0 55px #9a7a3c45,inset 0 0 6px #7a5f2433;
+clip-path:polygon(0 .4%,2% 0,50% .25%,98% 0,100% .5%,99.8% 50%,100% 99.4%,97% 100%,50% 99.7%,2% 100%,0 99.5%,.25% 50%)}
+.sheet:before{content:"";position:absolute;left:14px;top:-7px;width:26px;height:12px;transform:rotate(-4deg);
+border:3px solid #7d858d;border-bottom:0;border-radius:8px 8px 0 0;box-shadow:1px 1px 2px #0006}
+.sheet h2{letter-spacing:2px;text-shadow:1px 0 0 #2a241955}
+#num{opacity:.75;font-size:13px;letter-spacing:1px}
+.stamp{position:absolute;top:16px;right:13px;color:#9c2f2f;border:3px double #9c2f2f;padding:3px 9px;
+transform:rotate(7deg);font-weight:700;font-size:12px;letter-spacing:2px;opacity:.72;
+text-shadow:0 0 2px #9c2f2f88;box-shadow:inset 0 0 7px #9c2f2f33;mix-blend-mode:multiply}
+label{display:block;font-weight:700;margin:17px 0 5px;font-size:13px;letter-spacing:1.5px;color:#3d3220;
+text-shadow:0 0 1px #3d322066}
+input,textarea{width:100%;font:16px "Courier New";color:#241d12;background:rgba(255,253,242,.55);
+border:0;border-bottom:2px solid #8a7a55;padding:9px;border-radius:0;outline:none}
+input:focus,textarea:focus{background:rgba(255,253,242,.9);border-bottom-color:#9c2f2f}
+textarea{min-height:84px;resize:vertical;line-height:1.45}
+.photos{display:flex;flex-wrap:wrap;gap:18px;margin-top:16px}
+.photo{position:relative;background:linear-gradient(180deg,#fdfbf4,#efe9d8);padding:7px 7px 24px;
+box-shadow:0 5px 10px #0008,inset 0 0 12px #9a7a3c33;transform:rotate(-2.2deg);width:46%}
 .photo:nth-child(even){transform:rotate(2deg)}
-.photo img{width:100%;display:block}.photo button{position:absolute;right:3px;bottom:2px;border:0;background:#8b2e2e;color:#fff}
-.clip{position:absolute;top:-22px;left:18px;width:18px;height:48px;border:4px solid #9aa3ab;border-radius:12px;transform:rotate(12deg);box-shadow:1px 1px 2px #0006}
-.hidden{display:none}.empty{color:#e8d9a8;text-align:center;padding:24px}
-#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16283d;color:#fff;padding:11px 16px;border-radius:20px;display:none;z-index:9}
+.photo img{width:100%;display:block;filter:sepia(.22) contrast(1.03)}
+.photo button{position:absolute;right:3px;bottom:2px;border:0;background:#8b2e2e;color:#fff;padding:3px 8px}
+.clip{position:absolute;top:-24px;left:18px;width:17px;height:50px;border:4px solid #8f979e;border-radius:12px;
+transform:rotate(12deg);box-shadow:1px 1px 2px #0007,inset 0 0 3px #0005}
+.hidden{display:none}
+.empty{color:#e8d9a8;text-align:center;padding:30px 18px 18px;letter-spacing:1px;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-1deg);
+background:#22303f;color:#f0e6cb;padding:11px 17px;border:2px solid #b08d3e;border-radius:3px;display:none;z-index:60;
+box-shadow:0 6px 16px #000a;font-size:14px;text-align:center;max-width:90vw}
 </style></head><body>
 <header><h1>ARCHIVO DE INFORMES</h1><p>Expedientes · Madrid · 1974</p></header>
 <main>
