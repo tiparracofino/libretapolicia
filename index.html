@@ -117,6 +117,17 @@
   .tape-item .info { flex:1; min-width:0; }
   .tape-item .when { font-weight:800; color:#4a3a22; font-size:15px; }
   .tape-item .dur { color:#97804f; font-size:12px; font-weight:700; letter-spacing:.1em; margin-top:2px; }
+  .tape-item .label-title { width:100%; display:flex; align-items:center; gap:8px;
+    background:rgba(255,252,240,.55); border-radius:8px; padding:8px 10px;
+    box-shadow:inset 0 1px 3px rgba(122,92,46,.25); }
+  .tape-item .label-title .pencil { color:#97804f; font-size:15px; flex:none; }
+  .tape-item .label-title input { flex:1; min-width:0; border:none; outline:none; background:transparent;
+    font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;
+    font-size:19px; color:#3d2c14; padding:2px 0;
+    border-bottom:1.5px dashed rgba(151,128,79,.65); border-radius:0;
+    -webkit-appearance:none; appearance:none; }
+  .tape-item .label-title input::placeholder { color:rgba(122,92,46,.55); font-size:16px; }
+  .tape-item .label-title input:focus { border-bottom:1.5px solid #7a5c2e; }
   .tape-item button { border:none; cursor:pointer; border-radius:50%; width:46px; height:46px;
     flex:none; font-size:17px; background:#38302a; color:#efe6d2; box-shadow:0 3px 0 #1b1713; }
   .tape-item button:active { transform:translateY(2px); box-shadow:0 1px 0 #1b1713; }
@@ -185,8 +196,12 @@
   var tapeList = document.getElementById('tapeList');
 
   function idb(){ return new Promise(function(res,rej){
-    var r = indexedDB.open('libretaPoliciaDB',1);
-    r.onupgradeneeded = function(){ r.result.createObjectStore('audios'); };
+    var r = indexedDB.open('libretaPoliciaDB',2);
+    r.onupgradeneeded = function(){
+      var db = r.result;
+      if (!db.objectStoreNames.contains('audios')) db.createObjectStore('audios');
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+    };
     r.onsuccess = function(){ res(r.result); };
     r.onerror = function(){ rej(r.error); };
   });}
@@ -197,22 +212,50 @@
     var rq = db.transaction('audios').objectStore('audios').get(id);
     rq.onsuccess = function(){ res(rq.result); }; rq.onerror = function(){ rej(rq.error); }; }); }); }
   function idbDel(id){ return idb().then(function(db){ return new Promise(function(res,rej){
-    var tx = db.transaction('audios','readwrite'); tx.objectStore('audios').delete(id);
+    var tx = db.transaction(['audios','meta'],'readwrite');
+    tx.objectStore('audios').delete(id); tx.objectStore('meta').delete(id);
     tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); }; }); }); }
+  function idbPutMeta(rec){ return idb().then(function(db){ return new Promise(function(res,rej){
+    var tx = db.transaction('meta','readwrite');
+    tx.objectStore('meta').put({ id:rec.id, createdAt:rec.createdAt,
+      duration:rec.duration, title:rec.title || '' }, rec.id);
+    tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); }; }); }); }
+  function idbAllMeta(){ return idb().then(function(db){ return new Promise(function(res,rej){
+    var rq = db.transaction('meta').objectStore('meta').getAll();
+    rq.onsuccess = function(){ res(rq.result || []); };
+    rq.onerror = function(){ rej(rq.error); }; }); }); }
 
-  function saveMeta(){
-    try { localStorage.setItem('detectiveCasetes_v4', JSON.stringify(recordings)); } catch(e){}
+  function updateCounts(){
     tapesBtn.textContent = 'CASETES · ' + recordings.length;
     shareLastBtn.hidden = !recordings.length;
+  }
+  function saveMeta(){
+    recordings.forEach(function(rec){ idbPutMeta(rec).catch(function(){}); });
+    try { localStorage.setItem('detectiveCasetes_v4', JSON.stringify(recordings)); } catch(e){}
+    updateCounts();
   }
   function loadMeta(){
     try {
       var raw = JSON.parse(localStorage.getItem('detectiveCasetes_v4') || '[]');
       recordings = raw.filter(function(r){ return r && r.id; }).map(function(r){
-        return { id:r.id, createdAt:r.createdAt || r.id, duration:r.duration || 0 };
+        return { id:r.id, createdAt:r.createdAt || r.id, duration:r.duration || 0,
+                 title:r.title || '' };
       });
     } catch(e){ recordings = []; }
-    saveMeta();
+    updateCounts();
+    idbAllMeta().then(function(metas){
+      var byId = {};
+      recordings.forEach(function(r){ byId[r.id] = r; });
+      metas.forEach(function(m){
+        if (!m || !m.id) return;
+        if (byId[m.id]){ if (m.title) byId[m.id].title = m.title; }
+        else recordings.push({ id:m.id, createdAt:m.createdAt || m.id,
+          duration:m.duration || 0, title:m.title || '' });
+      });
+      recordings.sort(function(a,b){ return b.createdAt - a.createdAt; });
+      saveMeta();
+      if (sheet.classList.contains('open')) renderList();
+    }).catch(function(){});
   }
   function fmt(s){ s = Math.max(0, Math.round(s||0));
     return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
@@ -291,7 +334,7 @@
     audioChunks = []; mediaRecorder = null; recState = 'idle';
     if (!blob.size){ setStatus('Sin audio · otra vez'); counterEl.textContent = '00:00'; return; }
     var id = Date.now();
-    var rec = { id:id, createdAt:id, duration:duration };
+    var rec = { id:id, createdAt:id, duration:duration, title:'' };
     idbPut(id, blob).then(function(){
       recordings.unshift(rec); saveMeta();
       setStatus('Guardado · REC para otra');
@@ -331,7 +374,10 @@
       if (!blob){ alert('Ese casete no tiene audio guardado.'); return; }
       var ext = (blob.type.indexOf('mp4') >= 0 || blob.type.indexOf('aac') >= 0) ? 'm4a'
               : blob.type.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
-      var name = 'nota-' + new Date(rec.createdAt).toISOString().slice(0,16)
+      var slug = (rec.title || '').toLowerCase().normalize('NFD')
+        .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-')
+        .replace(/^-+|-+$/g,'').slice(0,40);
+      var name = (slug || 'nota') + '-' + new Date(rec.createdAt).toISOString().slice(0,16)
         .replace(/[:T]/g,'-') + '.' + ext;
       var file = new File([blob], name, { type: blob.type || 'audio/mp4' });
       if (navigator.canShare && navigator.canShare({ files:[file] })){
@@ -365,6 +411,25 @@
       var play = document.createElement('button');
       play.textContent = '▶'; play.title = 'Escuchar';
       play.onclick = function(){ playRec(rec); };
+      var label = document.createElement('label'); label.className = 'label-title';
+      var pencil = document.createElement('span'); pencil.className = 'pencil';
+      pencil.textContent = '✎';
+      var titleInput = document.createElement('input');
+      titleInput.type = 'text'; titleInput.maxLength = 80;
+      titleInput.placeholder = 'Escribe el título…';
+      titleInput.value = rec.title || '';
+      titleInput.setAttribute('aria-label','Título del casete');
+      titleInput.autocomplete = 'off';
+      var saveTitle = function(){
+        var v = titleInput.value.trim();
+        if (v === (rec.title || '')) return;
+        rec.title = v; saveMeta();
+      };
+      titleInput.addEventListener('blur', saveTitle);
+      titleInput.addEventListener('keydown', function(e){
+        if (e.key === 'Enter'){ saveTitle(); titleInput.blur(); }
+      });
+      label.appendChild(pencil); label.appendChild(titleInput);
       var share = document.createElement('button');
       share.className = 'share-audio';
       share.textContent = '⬆ Compartir audio';
@@ -373,7 +438,7 @@
       del.className = 'del'; del.textContent = '✕'; del.title = 'Borrar';
       del.onclick = function(){ deleteRec(rec); };
       item.appendChild(info); item.appendChild(play);
-      item.appendChild(del); item.appendChild(share);
+      item.appendChild(del); item.appendChild(label); item.appendChild(share);
       tapeList.appendChild(item);
     });
   }
