@@ -1,721 +1,381 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Libreta">
-    <meta name="theme-color" content="#1a1512">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%233e2723'/%3E%3Crect x='24' y='48' width='132' height='84' rx='12' fill='%23cfd0d1'/%3E%3Crect x='38' y='62' width='104' height='34' rx='6' fill='%23f4e8d1'/%3E%3Ccircle cx='62' cy='112' r='13' fill='%23222'/%3E%3Ccircle cx='118' cy='112' r='13' fill='%23222'/%3E%3Ccircle cx='146' cy='34' r='12' fill='%23ef4444'/%3E%3C/svg%3E">
-    
-    <title>Libreta de Policía</title>
-
-    <!-- Fuente de máquina (Libreta) y Fuente a Mano (Casete) -->
-    <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Permanent+Marker&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <style>
-        body {
-            -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
-            overscroll-behavior-y: none; background-color: #1a1512; transition: background-color 0.5s ease;
-            /* Soporte para Dynamic Island y Home Bar en iPhone 16 Plus */
-            padding-top: max(8px, env(safe-area-inset-top));
-            padding-bottom: max(8px, env(safe-area-inset-bottom));
-            padding-left: max(8px, env(safe-area-inset-left));
-            padding-right: max(8px, env(safe-area-inset-right));
-        }
-
-        .typewriter-font { font-family: 'Special Elite', cursive; }
-        .handwritten-font { font-family: 'Permanent Marker', cursive; }
-
-        /* MODO FLEXO */
-        body.flexo-mode { background-color: #050403; }
-        body.flexo-mode .leather-cover {
-            background-color: #2a1a16; box-shadow: inset 0 0 40px rgba(0,0,0,0.95), 0 0 50px rgba(255, 180, 50, 0.05);
-        }
-        body.flexo-mode .paper-container { background-color: #d1bfae; }
-        body.flexo-mode textarea { color: #1a1510; }
-
-        /* Cubierta de Piel */
-        .leather-cover {
-            background-color: #3e2723;
-            background-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 100%),
-                url('data:image/svg+xml;utf8,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100" height="100" filter="url(%23noise)" opacity="0.12"/></svg>');
-            box-shadow: inset 0 0 20px rgba(0,0,0,0.9);
-        }
-
-        .stitched-border { border: 2px dashed rgba(255, 255, 255, 0.15); border-radius: 16px; }
-
-        /* El Papel */
-        .paper-container {
-            background-color: #fdfbf7; box-shadow: inset 4px 0 10px rgba(0,0,0,0.1), 2px 4px 15px rgba(0,0,0,0.4);
-            position: relative; transition: background-color 0.5s ease;
-        }
-        .paper-lines {
-            background-image: repeating-linear-gradient(transparent, transparent 31px, rgba(100, 149, 237, 0.3) 31px, rgba(100, 149, 237, 0.3) 32px);
-            background-size: 100% 32px; background-attachment: local;
-        }
-        textarea {
-            -webkit-user-select: text; user-select: text; resize: none; outline: none; background: transparent;
-            line-height: 32px; color: #1e293b; padding-top: 4px;
-        }
-
-        /* SELLO CLASIFICADO */
-        textarea.classified { color: #111; background-color: #111; border-radius: 4px; caret-color: transparent; }
-        .classified-stamp {
-            position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-15deg);
-            color: rgba(220, 38, 38, 0.85); border: 4px solid rgba(220, 38, 38, 0.85);
-            padding: 10px 20px; font-size: 2.2rem; font-weight: bold; letter-spacing: 4px;
-            pointer-events: none; opacity: 0; z-index: 10;
-        }
-        textarea.classified + .classified-stamp { opacity: 1; }
-
-        /* Doblez de página */
-        .page-curl {
-            position: absolute; bottom: 0; right: 0; width: 55px; height: 55px;
-            background: linear-gradient(135deg, #fdfbf7 0%, #e5e0d8 45%, #d1ccc2 50%, #b8b3a8 100%);
-            box-shadow: -3px -3px 5px rgba(0,0,0,0.2); cursor: pointer; z-index: 20;
-            clip-path: polygon(100% 0, 0 100%, 100% 100%);
-        }
-        .page-curl:active { width: 70px; height: 70px; }
-        .paper-corner-hide { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 45px), calc(100% - 45px) 100%, 0 100%); }
-        @keyframes pageTurn { 0% { opacity: 1; transform: translateX(0); } 50% { opacity: 0; transform: translateX(-20px); } 51% { opacity: 0; transform: translateX(20px); } 100% { opacity: 1; transform: translateX(0); } }
-        .animating-page { animation: pageTurn 0.4s ease-in-out; }
-
-        /* Indicador de Grabación */
-        .recording-dot {
-            width: 12px; height: 12px; background-color: #ef4444; border-radius: 50%;
-            animation: pulseRecord 1s infinite;
-        }
-        @keyframes pulseRecord { 0% { opacity: 1; box-shadow: 0 0 8px #ef4444;} 50% { opacity: 0.3; box-shadow: none;} 100% { opacity: 1; box-shadow: 0 0 8px #ef4444;} }
-
-        /* ====== DISEÑO CASETES ====== */
-        .evidence-box {
-            background-color: #111;
-            background-image: repeating-linear-gradient(45deg, #181818 25%, transparent 25%, transparent 75%, #181818 75%, #181818), repeating-linear-gradient(45deg, #181818 25%, #111 25%, #111 75%, #181818 75%, #181818);
-            background-position: 0 0, 10px 10px; background-size: 20px 20px;
-            box-shadow: inset 0 0 30px #000;
-        }
-
-        .cassette-tape {
-            background: linear-gradient(to bottom, #cfd0d1, #aeb0b3);
-            border-radius: 12px; 
-            border: 2px solid #888; 
-            padding: 10px;
-            box-shadow: 
-                0 10px 15px -3px rgba(0,0,0,0.8), 
-                inset 0 4px 6px rgba(255,255,255,0.8),
-                inset 0 -4px 6px rgba(0,0,0,0.3);
-            position: relative; 
-            width: 100%; 
-            height: 160px;
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            justify-content: flex-start;
-            transition: transform 0.1s, border-color 0.3s;
-            cursor: pointer; /* Indicar que es clickeable */
-        }
-        .cassette-tape:active { transform: scale(0.98); }
-        .cassette-tape.is-playing { border-color: #ef4444; box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); }
-        
-        .cassette-label {
-            position: absolute; 
-            top: 15px; 
-            width: 90%; 
-            height: 85px;
-            background-color: #f4e8d1;
-            border-radius: 6px; 
-            z-index: 1;
-            background-image: 
-                linear-gradient(#f4e8d1 30%, transparent 30%, transparent 70%, #f4e8d1 70%),
-                linear-gradient(to right, #cf4040 0%, #cf4040 10%, #4050cf 10%, #4050cf 20%, transparent 20%);
-            background-size: 100% 20px, 100% 100%;
-            border: 1px solid #d0c0a0;
-            display: flex; 
-            flex-direction: column; 
-            justify-content: flex-start;
-            padding: 5px 15px; 
-            pointer-events: none;
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
-        }
-
-        .handwritten-text {
-            color: #1a1a24;
-            font-size: 1.4rem;
-            line-height: 1.2;
-            transform: rotate(-2deg);
-            text-shadow: 0px 0px 1px rgba(0,0,0,0.2);
-            margin-top: 15px;
-        }
-        
-        .cassette-window {
-            background: rgba(0,0,0,0.8);
-            border-radius: 8px; 
-            width: 60%; 
-            height: 45px;
-            border: 3px solid #666; 
-            border-top-color: #999;
-            border-bottom-color: #444;
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center;
-            position: relative; 
-            z-index: 2; 
-            box-shadow: inset 0 0 15px #000;
-            margin-top: 65px;
-            padding: 0 15px;
-        }
-        
-        .cassette-window::before {
-            content: ''; position: absolute; bottom: 5px; left: 15%; width: 70%; height: 18px;
-            background: linear-gradient(to bottom, #3a2218, #1a0e08); 
-            border-top: 1px solid #5a3a2a;
-            box-shadow: 0 -2px 5px rgba(0,0,0,0.5);
-        }
-        
-        .cassette-wheel {
-            width: 28px; height: 28px; 
-            background: #e0e0e0; 
-            border-radius: 50%;
-            border: 2px solid #333; 
-            position: relative; 
-            display: flex; 
-            justify-content: center; 
-            align-items: center;
-            box-shadow: 0 0 5px rgba(0,0,0,0.8);
-            z-index: 3;
-        }
-        .cassette-wheel-inner {
-            width: 14px; height: 14px;
-            background: #222;
-            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-        }
-        
-        .is-playing .cassette-wheel { animation: spin 2s linear infinite; }
-        @keyframes spin { 100% { transform: rotate(360deg); } }
-        
-        .cassette-screw {
-            width: 8px; height: 8px; background: #666; border-radius: 50%; position: absolute;
-            box-shadow: inset -1px -1px 2px rgba(0,0,0,0.5), inset 1px 1px 2px rgba(255,255,255,0.8);
-        }
-        .cassette-screw::after {
-            content: ''; position: absolute; top: 3px; left: 1px; width: 6px; height: 2px;
-            background: #222; transform: rotate(45deg);
-        }
-        .screw-tl { top: 8px; left: 8px; } .screw-tr { top: 8px; right: 8px; }
-        .screw-bl { bottom: 8px; left: 8px; } .screw-br { bottom: 8px; right: 8px; }
-
-        .cassette-bottom {
-            position: absolute; bottom: 0; left: 15%; width: 70%; height: 20px;
-            background: linear-gradient(to bottom, #aeb0b3, #8a8c8e);
-            clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
-            border-top: 1px solid #777;
-        }
-
-        /* Ocultamos el audio tag en el HTML porque lo controlamos con JS */
-        .cassette-audio-tag { display: none; }
-    
-        .big-rec{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f87171,#b91c1c 65%,#7f1d1d);border:4px solid #d6d3d1;color:#fff;font-weight:900;letter-spacing:2px;box-shadow:0 8px 20px rgba(0,0,0,.6),inset 0 2px 6px rgba(255,255,255,.5)}
-        .big-rec:active{transform:scale(.96)} .big-rec.recording{animation:pulseRecord 1s infinite}
-        .rec-bar{background:linear-gradient(#292524,#1c1917);border-top:2px solid #44403c}
-        .live-transcript{background:#fdfbf7;color:#292524;border-radius:8px;min-height:54px;max-height:110px;overflow:auto}
-        .cassette-card{background:#292524;border:1px solid #57534e;border-radius:14px;padding:10px}
-        .transcript-box{width:100%;background:#fdfbf7;color:#1e293b;border-radius:8px;padding:10px;line-height:1.45;font-size:16px;min-height:84px;-webkit-user-select:text;user-select:text}
-        .ev-btn{background:#44403c;color:#f5f5f4;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:700}
-        .ev-btn:active{background:#78716c}
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Grabadora</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Grabadora">
+<meta name="theme-color" content="#2b2622">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%232b2622'/%3E%3Crect x='22' y='48' width='136' height='84' rx='10' fill='%23e8dcc3'/%3E%3Ccircle cx='62' cy='90' r='17' fill='%232b2622'/%3E%3Ccircle cx='118' cy='90' r='17' fill='%232b2622'/%3E%3Ccircle cx='62' cy='90' r='6' fill='%23e8dcc3'/%3E%3Ccircle cx='118' cy='90' r='6' fill='%23e8dcc3'/%3E%3Ccircle cx='150' cy='34' r='9' fill='%23c0392b'/%3E%3C/svg%3E">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body { font-family:-apple-system,"Helvetica Neue",Arial,sans-serif; background:#171310;
+    overflow:hidden; height:100dvh; display:flex; justify-content:center;
+    user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+  .recorder { position:relative; width:100%; max-width:520px; height:100dvh;
+    background:linear-gradient(160deg,#4a4239 0%,#38302a 45%,#2b2622 100%);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.14), inset 0 -3px 8px rgba(0,0,0,.55);
+    padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 14px);
+    display:flex; flex-direction:column; gap:12px; }
+  .screw { position:absolute; width:12px; height:12px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#d8d2c4,#8a8378 60%,#55504a);
+    box-shadow:inset 0 -1px 2px rgba(0,0,0,.6); }
+  .screw::after { content:""; position:absolute; left:1px; right:1px; top:5px; height:2px;
+    background:#4c4741; transform:rotate(38deg); border-radius:2px; }
+  .screw.tl{top:10px;left:10px}.screw.tr{top:10px;right:10px}
+  .screw.bl{bottom:10px;left:10px}.screw.br{bottom:10px;right:10px}
+  .brand { display:flex; justify-content:space-between; align-items:center; padding:2px 14px 0; }
+  .brand .name { color:#e8dcc3; letter-spacing:.35em; font-size:13px; font-weight:700; }
+  .brand .model { color:#a99e8a; letter-spacing:.18em; font-size:10px; }
+  .window { background:linear-gradient(180deg,#241f1b,#171310); border-radius:14px;
+    padding:16px 16px 12px; box-shadow:inset 0 3px 10px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.10); }
+  .cassette { background:linear-gradient(165deg,#efe3c8,#e0d0ab 55%,#cdbb8d); border-radius:10px;
+    padding:14px 16px 10px; box-shadow:0 3px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.7); }
+  .cassette .label { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .cassette .label .side { font-size:11px; font-weight:800; letter-spacing:.25em; color:#7a5c2e; }
+  .cassette .label .mins { font-size:11px; font-weight:700; letter-spacing:.15em; color:#97804f; }
+  .tape-window { background:linear-gradient(180deg,#3a2c1c,#241a10); border-radius:8px; height:92px;
+    display:flex; align-items:center; justify-content:space-between; padding:0 26px;
+    position:relative; overflow:hidden; box-shadow:inset 0 4px 12px rgba(0,0,0,.9); }
+  .tape-window::before { content:""; position:absolute; left:0; right:0; top:50%; height:34px;
+    transform:translateY(-50%);
+    background:linear-gradient(180deg,rgba(90,58,30,0),rgba(90,58,30,.55),rgba(90,58,30,0)); }
+  .reel { width:64px; height:64px; border-radius:50%; position:relative; flex:none;
+    background:radial-gradient(circle,#f4ecd8 0 26%,#d9c9a3 27% 34%,#4a3421 35% 100%);
+    box-shadow:0 2px 6px rgba(0,0,0,.7); }
+  .reel .hub { position:absolute; inset:0; animation:spin 1.6s linear infinite; animation-play-state:paused; }
+  .reel .hub i { position:absolute; left:50%; top:50%; width:9px; height:26px;
+    margin:-13px 0 0 -4.5px; background:#f4ecd8; border-radius:4px; }
+  .reel .hub i:nth-child(2){transform:rotate(60deg)}
+  .reel .hub i:nth-child(3){transform:rotate(120deg)}
+  .reel .hub::after { content:""; position:absolute; left:50%; top:50%; width:16px; height:16px;
+    margin:-8px; border-radius:50%; background:#8a6f45; box-shadow:inset 0 2px 3px rgba(0,0,0,.6); }
+  body.playing .reel .hub, body.recording .reel .hub { animation-play-state:running; }
+  @keyframes spin { to { transform:rotate(360deg);} }
+  .cassette .foot { display:flex; justify-content:space-between; margin-top:10px;
+    font-size:10px; letter-spacing:.3em; color:#97804f; font-weight:700; }
+  .meter-row { display:flex; align-items:center; gap:14px; padding:0 6px; }
+  .counter { background:#100d0b; color:#f2e7cd; border-radius:8px; padding:8px 16px;
+    font-family:Menlo,monospace; font-size:30px; font-weight:700; letter-spacing:.12em;
+    box-shadow:inset 0 3px 8px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.10);
+    min-width:132px; text-align:center; }
+  .lamp { width:18px; height:18px; border-radius:50%; flex:none;
+    background:radial-gradient(circle at 35% 30%,#7a4a44,#4a2320 70%);
+    box-shadow:inset 0 2px 3px rgba(0,0,0,.7); }
+  body.recording .lamp { background:radial-gradient(circle at 35% 30%,#ffb3a3,#e0311d 65%);
+    box-shadow:0 0 16px 4px rgba(224,49,29,.75); animation:pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 6px 1px rgba(224,49,29,.5);} }
+  .status { color:#cbbd9d; font-size:12px; letter-spacing:.22em; font-weight:700; text-transform:uppercase; }
+  .speaker { flex:1; min-height:70px; border-radius:12px; position:relative;
+    background:radial-gradient(circle at center,#14100d 2.6px,transparent 3.4px) 0 0/16px 16px,
+      linear-gradient(160deg,#40382f,#2e2823);
+    box-shadow:inset 0 3px 10px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.08); }
+  .mic { position:absolute; right:16px; bottom:12px; display:flex; align-items:center; gap:7px;
+    color:#a99e8a; font-size:10px; letter-spacing:.3em; font-weight:700; }
+  .mic i { width:9px; height:9px; border-radius:50%; background:#14100d;
+    box-shadow:inset 0 1px 2px #000, 0 1px 0 rgba(255,255,255,.12); }
+  .keys { display:flex; gap:10px; }
+  .key { flex:1; border:none; cursor:pointer; border-radius:10px; padding:20px 0 16px;
+    font-size:15px; font-weight:800; letter-spacing:.2em; color:#efe6d2;
+    background:linear-gradient(180deg,#5a5044,#3c352e 70%,#2e2823);
+    box-shadow:0 6px 0 #1b1713, 0 10px 14px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.25);
+    transition:transform .05s, box-shadow .05s; }
+  .key:active, .key.down { transform:translateY(5px);
+    box-shadow:0 1px 0 #1b1713, 0 4px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.2); }
+  .key .dot { display:block; width:14px; height:14px; margin:0 auto 8px; border-radius:50%;
+    background:#e0311d; box-shadow:inset 0 2px 3px rgba(0,0,0,.5); }
+  .key .sq { display:block; width:14px; height:14px; margin:0 auto 8px; background:#efe6d2; border-radius:2px; }
+  .key .tri { display:block; width:0; height:0; margin:0 auto 8px;
+    border-left:16px solid #7fb069; border-top:9px solid transparent; border-bottom:9px solid transparent; }
+  .tapes-btn { border:none; cursor:pointer; border-radius:10px; padding:14px;
+    background:rgba(0,0,0,.35); color:#e8dcc3; font-size:13px; font-weight:800; letter-spacing:.3em;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.10); }
+  .sheet { position:fixed; inset:0; background:rgba(10,8,6,.72); display:none; z-index:10; }
+  .sheet.open { display:block; }
+  .sheet .panel { position:absolute; left:0; right:0; bottom:0; max-height:78dvh; overflow:auto;
+    background:linear-gradient(180deg,#3c352e,#2b2622); border-radius:20px 20px 0 0;
+    padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);
+    box-shadow:0 -8px 30px rgba(0,0,0,.7); }
+  .sheet h2 { color:#e8dcc3; font-size:14px; letter-spacing:.3em; margin-bottom:14px;
+    display:flex; justify-content:space-between; align-items:center; }
+  .sheet h2 button { background:none; border:none; color:#cbbd9d; font-size:22px; cursor:pointer; padding:4px 8px; }
+  .tape-item { display:flex; align-items:center; gap:12px; padding:12px; margin-bottom:10px;
+    border-radius:12px; background:linear-gradient(165deg,#efe3c8,#ddcba4);
+    box-shadow:0 3px 8px rgba(0,0,0,.45); }
+  .tape-item .info { flex:1; min-width:0; }
+  .tape-item .when { font-weight:800; color:#4a3a22; font-size:15px; }
+  .tape-item .dur { color:#97804f; font-size:12px; font-weight:700; letter-spacing:.1em; margin-top:2px; }
+  .tape-item button { border:none; cursor:pointer; border-radius:50%; width:46px; height:46px;
+    flex:none; font-size:17px; background:#38302a; color:#efe6d2; box-shadow:0 3px 0 #1b1713; }
+  .tape-item button:active { transform:translateY(2px); box-shadow:0 1px 0 #1b1713; }
+  .tape-item button.del { background:transparent; color:#8a5a4a; box-shadow:none; font-size:20px; }
+  .empty { color:#a99e8a; text-align:center; padding:28px 0; letter-spacing:.15em; font-size:13px; line-height:2; }
+</style>
 </head>
-<body class="h-[100dvh] w-screen flex items-center justify-center sm:p-6 text-slate-800">
-
-    <!-- LA LIBRETA (PANTALLA 1) -->
-    <div id="mainApp" class="leather-cover w-full h-full max-w-[430px] max-h-[932px] rounded-[1.5rem] relative flex flex-col overflow-hidden shadow-2xl">
-        <div class="stitched-border absolute inset-2 pointer-events-none"></div>
-
-        <div class="relative z-10 flex justify-between items-center px-4 py-3 mb-1">
-            <button id="flexoBtn" class="text-stone-400 hover:text-amber-400 p-2" title="Luz de Flexo">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
-            </button>
-            
-            <div id="pageHeader" class="text-stone-300 typewriter-font text-xl tracking-widest font-bold px-4 py-1">
-                PÁG <span id="pageNumber">1</span>
-            </div>
-            
-            <div class="flex gap-2">
-                <button id="recordBtn" class="text-stone-400 hover:text-red-500 p-2 flex items-center gap-1" title="Grabar Audio">
-                    <div id="recordIndicator" class="recording-dot hidden"></div>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
-                </button>
-                <button id="goToArchiveBtn" class="text-stone-400 hover:text-white p-2" title="Caja de Evidencias (Casetes)">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
-                </button>
-            </div>
-        </div>
-
-        <div class="paper-container flex-1 mx-3 rounded-lg rounded-br-[40px] overflow-hidden relative paper-corner-hide" id="paperElement">
-            <div id="coffeeStain" class="coffee-stain"></div>
-
-            <div class="relative w-full h-full">
-                <textarea 
-                    id="notepad" 
-                    class="w-full h-full p-6 paper-lines typewriter-font text-xl sm:text-2xl" 
-                    spellcheck="false" 
-                    placeholder="Escriba aquí...&#10;Doble toque para censurar."></textarea>
-                <div class="classified-stamp typewriter-font">CLASIFICADO</div>
-            </div>
-            
-            <div class="page-curl" id="nextPageBtn" title="Página Siguiente"></div>
-        </div>
-        
-        <div class="rec-bar relative z-10 mx-3 mt-3 rounded-xl px-3 py-3">
-            <div class="flex items-center gap-3">
-                <button id="bigRecBtn" class="big-rec shrink-0" title="Grabar diario">REC</button>
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2 text-stone-200 typewriter-font"><span id="recTimer">00:00</span><span id="recStatus" class="text-xs tracking-widest text-stone-400">PULSA REC Y HABLA</span></div>
-                    <div id="liveTranscript" class="live-transcript typewriter-font text-sm p-2 mt-2">La transcripción aparecerá aquí. Si tu iPhone no la permite, el casete se guarda igual.</div>
-                </div>
-            </div>
-            <p id="standaloneNote" class="text-amber-500/90 text-[11px] mt-2 hidden">MODO PANTALLA DE INICIO: graba el audio y guarda el casete. La transcripción en vivo solo funciona en Safari; aquí puedes compartir el audio o escribir el texto en el casete.</p>
-            <a id="openSafariBtn" href="https://tiparracofino.github.io/libretapolicia/" target="_blank" rel="noopener" class="hidden mt-2 inline-block text-amber-400 text-[11px] font-bold tracking-widest underline">ABRIR EN SAFARI PARA TRANSCRIBIR ↗</a>
-            <p class="text-stone-500 text-[11px] mt-2">Para pantalla de inicio: Compartir → Añadir a pantalla de inicio.</p>
-        </div>
-        <div class="flex justify-between items-center mt-3 mb-4 relative z-10 px-5">
-            <button id="prevPageBtn" class="text-stone-400 p-2 disabled:opacity-30 flex items-center gap-1 text-sm font-bold tracking-wider">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg> VOLVER
-            </button>
-            <div class="text-stone-500 typewriter-font text-xs tracking-widest opacity-70">
-                NYPD - EVIDENCIA
-            </div>
-        </div>
+<body>
+<div class="recorder">
+  <span class="screw tl"></span><span class="screw tr"></span>
+  <span class="screw bl"></span><span class="screw br"></span>
+  <div class="brand"><span class="name">GRABADORA</span><span class="model">CASETE · SOLO AUDIO</span></div>
+  <div class="window">
+    <div class="cassette">
+      <div class="label"><span class="side">A</span><span class="mins">DIARIO DE VOZ</span></div>
+      <div class="tape-window">
+        <div class="reel"><div class="hub"><i></i><i></i><i></i></div></div>
+        <div class="reel"><div class="hub"><i></i><i></i><i></i></div></div>
+      </div>
+      <div class="foot"><span>● REC</span><span>NORMAL POSITION</span></div>
     </div>
+  </div>
+  <div class="meter-row">
+    <div class="counter" id="counter">00:00</div>
+    <div class="lamp"></div>
+    <div class="status" id="status">Lista</div>
+  </div>
+  <div class="speaker"><div class="mic"><i></i>MIC</div></div>
+  <div class="keys">
+    <button class="key" id="recBtn"><span class="dot"></span>REC</button>
+    <button class="key" id="stopBtn"><span class="sq"></span>STOP</button>
+    <button class="key" id="playBtn"><span class="tri"></span>PLAY</button>
+  </div>
+  <button class="tapes-btn" id="tapesBtn">CASETES · 0</button>
+</div>
+<div class="sheet" id="sheet">
+  <div class="panel">
+    <h2>CASETES <button id="closeSheet" aria-label="Cerrar">✕</button></h2>
+    <div id="tapeList"></div>
+  </div>
+</div>
+<script>
+(function(){
+  "use strict";
+  var recordings = [];
+  var recState = 'idle';
+  var mediaRecorder = null, audioChunks = [], recStream = null;
+  var recStart = 0, timerInt = null, stopSafety = null, finalized = true;
+  var player = new Audio(), playingId = null, playUrl = null;
+  var counterEl = document.getElementById('counter');
+  var statusEl = document.getElementById('status');
+  var recBtn = document.getElementById('recBtn');
+  var stopBtn = document.getElementById('stopBtn');
+  var playBtn = document.getElementById('playBtn');
+  var tapesBtn = document.getElementById('tapesBtn');
+  var sheet = document.getElementById('sheet');
+  var tapeList = document.getElementById('tapeList');
 
-    <!-- EL ARCHIVADOR (PANTALLA 2 - LOS CASETES) -->
-    <div id="archiveApp" class="leather-cover w-full h-full max-w-[430px] max-h-[932px] rounded-[1.5rem] relative p-4 flex flex-col overflow-hidden shadow-2xl hidden">
-        <div class="stitched-border absolute inset-2 pointer-events-none"></div>
-        
-        <div class="relative z-10 flex justify-between items-center mb-4 pt-2">
-            <button id="backToNoteBtn" class="text-amber-500 flex items-center gap-1 font-bold typewriter-font">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg> LIBRETA
-            </button>
-            <h2 class="text-white typewriter-font text-xl tracking-widest border-b border-stone-600 pb-1">CASETES</h2>
-            <div class="w-8"></div>
-        </div>
+  function idb(){ return new Promise(function(res,rej){
+    var r = indexedDB.open('libretaPoliciaDB',1);
+    r.onupgradeneeded = function(){ r.result.createObjectStore('audios'); };
+    r.onsuccess = function(){ res(r.result); };
+    r.onerror = function(){ rej(r.error); };
+  });}
+  function idbPut(id,blob){ return idb().then(function(db){ return new Promise(function(res,rej){
+    var tx = db.transaction('audios','readwrite'); tx.objectStore('audios').put(blob,id);
+    tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); }; }); }); }
+  function idbGet(id){ return idb().then(function(db){ return new Promise(function(res,rej){
+    var rq = db.transaction('audios').objectStore('audios').get(id);
+    rq.onsuccess = function(){ res(rq.result); }; rq.onerror = function(){ rej(rq.error); }; }); }); }
+  function idbDel(id){ return idb().then(function(db){ return new Promise(function(res,rej){
+    var tx = db.transaction('audios','readwrite'); tx.objectStore('audios').delete(id);
+    tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); }; }); }); }
 
-        <div class="evidence-box flex-1 rounded-lg overflow-y-auto p-4 border-2 border-[#111] shadow-inner relative mx-1 mb-2">
-            <div id="cassetteList" class="flex flex-col gap-8 pb-10">
-                <!-- Se llenará dinámicamente -->
-            </div>
-        </div>
-    </div>
+  function saveMeta(){
+    try { localStorage.setItem('detectiveCasetes_v4', JSON.stringify(recordings)); } catch(e){}
+    tapesBtn.textContent = 'CASETES · ' + recordings.length;
+  }
+  function loadMeta(){
+    try {
+      var raw = JSON.parse(localStorage.getItem('detectiveCasetes_v4') || '[]');
+      recordings = raw.filter(function(r){ return r && r.id; }).map(function(r){
+        return { id:r.id, createdAt:r.createdAt || r.id, duration:r.duration || 0 };
+      });
+    } catch(e){ recordings = []; }
+    saveMeta();
+  }
+  function fmt(s){ s = Math.max(0, Math.round(s||0));
+    return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+  function fmtDate(ts){ return new Date(ts).toLocaleString('es-ES',
+    {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+  function setStatus(t){ statusEl.textContent = t; }
 
-    <script>
-        // --- ESTADO GLOBAL ---
-        let currentPage = 1;
-        const totalPages = 100;
-        let notesData = {}; 
-        let recordingsData = []; 
-        let isClassified = false;
-        let isFlexoOn = false;
+  function pickMime(){
+    var types = ['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm','audio/ogg'];
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported)
+      for (var i=0;i<types.length;i++) if (MediaRecorder.isTypeSupported(types[i])) return types[i];
+    return '';
+  }
+  function acquireStream(){
+    if (recStream && recStream.getTracks().some(function(t){ return t.readyState === 'live'; }))
+      return Promise.resolve(recStream);
+    return navigator.mediaDevices.getUserMedia({ audio:true })
+      .then(function(s){ recStream = s; return s; });
+  }
+  function releaseStream(){
+    if (recStream){ try{ recStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+      recStream = null; }
+  }
+  window.addEventListener('pagehide', releaseStream);
 
-        // --- DOM ---
-        const mainApp = document.getElementById('mainApp');
-        const archiveApp = document.getElementById('archiveApp');
-        const notepad = document.getElementById('notepad');
-        const pageNumberDisplay = document.getElementById('pageNumber');
-        const nextPageBtn = document.getElementById('nextPageBtn');
-        const prevPageBtn = document.getElementById('prevPageBtn');
-        const paperElement = document.getElementById('paperElement');
-        const coffeeStain = document.getElementById('coffeeStain');
-        
-        const flexoBtn = document.getElementById('flexoBtn');
-        const recordBtn = document.getElementById('recordBtn');
-        const recordIndicator = document.getElementById('recordIndicator');
-        const goToArchiveBtn = document.getElementById('goToArchiveBtn');
-        const backToNoteBtn = document.getElementById('backToNoteBtn');
-        const cassetteList = document.getElementById('cassetteList');
+  function startRecording(){
+    if (recState !== 'idle') return;
+    stopPlayback();
+    recState = 'starting'; finalized = false;
+    recBtn.classList.add('down'); setStatus('Arrancando…');
+    acquireStream().then(function(stream){
+      if (recState !== 'starting') return;
+      audioChunks = [];
+      var mime = pickMime();
+      try { mediaRecorder = mime ? new MediaRecorder(stream,{mimeType:mime}) : new MediaRecorder(stream); }
+      catch(e){ mediaRecorder = new MediaRecorder(stream); }
+      mediaRecorder.ondataavailable = function(e){ if (e.data && e.data.size) audioChunks.push(e.data); };
+      mediaRecorder.onstop = finalize;
+      mediaRecorder.onerror = finalize;
+      mediaRecorder.start(250);
+      recState = 'recording'; recStart = Date.now();
+      document.body.classList.add('recording');
+      setStatus('Grabando'); counterEl.textContent = '00:00';
+      clearInterval(timerInt);
+      timerInt = setInterval(function(){
+        counterEl.textContent = fmt((Date.now()-recStart)/1000); }, 250);
+    }).catch(function(){
+      recState = 'idle'; recBtn.classList.remove('down'); setStatus('Sin micrófono');
+      alert('No pude usar el micrófono. Revisa el permiso en Ajustes y prueba otra vez.');
+    });
+  }
+  function stopRecording(){
+    if (recState === 'starting'){
+      recState = 'idle'; finalized = true;
+      recBtn.classList.remove('down'); setStatus('Lista'); return;
+    }
+    if (recState !== 'recording') return;
+    recState = 'stopping'; setStatus('Guardando…'); clearInterval(timerInt);
+    stopSafety = setTimeout(finalize, 2500);
+    try {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive'){
+        try{ mediaRecorder.requestData(); }catch(e){}
+        mediaRecorder.stop();
+      } else finalize();
+    } catch(e){ finalize(); }
+  }
+  function finalize(){
+    if (finalized) return;
+    finalized = true;
+    clearTimeout(stopSafety); clearInterval(timerInt);
+    document.body.classList.remove('recording');
+    recBtn.classList.remove('down');
+    var duration = recStart ? (Date.now()-recStart)/1000 : 0;
+    var mime = (mediaRecorder && mediaRecorder.mimeType) || 'audio/mp4';
+    var blob = new Blob(audioChunks, { type:mime });
+    audioChunks = []; mediaRecorder = null; recState = 'idle';
+    if (!blob.size){ setStatus('Sin audio · otra vez'); counterEl.textContent = '00:00'; return; }
+    var id = Date.now();
+    var rec = { id:id, createdAt:id, duration:duration };
+    idbPut(id, blob).then(function(){
+      recordings.unshift(rec); saveMeta();
+      setStatus('Guardado · REC para otra');
+      counterEl.textContent = fmt(duration);
+    }).catch(function(){
+      setStatus('No se pudo guardar');
+      alert('No se pudo guardar el audio en el teléfono.');
+    });
+  }
 
-        // --- INICIALIZACIÓN ---
-        function init() {
-            try {
-                const savedNotes = localStorage.getItem('detectiveNotesOnly');
-                if (savedNotes) notesData = JSON.parse(savedNotes);
-                
+  function stopPlayback(){
+    try{ player.pause(); }catch(e){}
+    if (playUrl){ URL.revokeObjectURL(playUrl); playUrl = null; }
+    playingId = null;
+    document.body.classList.remove('playing');
+    playBtn.classList.remove('down');
+  }
+  player.addEventListener('ended', function(){
+    stopPlayback(); setStatus('Lista'); counterEl.textContent = '00:00'; });
+  player.addEventListener('timeupdate', function(){
+    counterEl.textContent = fmt(player.currentTime); });
 
-                const savedPage = localStorage.getItem('detectiveCurrentPage');
-                if (savedPage) currentPage = parseInt(savedPage);
-                
-                if (localStorage.getItem('detectiveFlexo') === 'true') toggleFlexo();
-            } catch (e) { console.error("Error", e); }
-            
-            loadPage(currentPage);
-            migrateOld();
-        }
+  function playRec(rec){
+    if (playingId === rec.id){ stopPlayback(); setStatus('Lista'); return; }
+    stopPlayback();
+    idbGet(rec.id).then(function(blob){
+      if (!blob){ alert('Ese casete no tiene audio guardado.'); return; }
+      playUrl = URL.createObjectURL(blob);
+      player.src = playUrl; playingId = rec.id;
+      document.body.classList.add('playing'); playBtn.classList.add('down');
+      setStatus(fmtDate(rec.createdAt));
+      player.play().catch(function(){ stopPlayback(); setStatus('Lista'); });
+    });
+  }
+  function shareRec(rec){
+    idbGet(rec.id).then(function(blob){
+      if (!blob){ alert('Ese casete no tiene audio guardado.'); return; }
+      var ext = (blob.type.indexOf('mp4') >= 0 || blob.type.indexOf('aac') >= 0) ? 'm4a'
+              : blob.type.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
+      var name = 'nota-' + new Date(rec.createdAt).toISOString().slice(0,16)
+        .replace(/[:T]/g,'-') + '.' + ext;
+      var file = new File([blob], name, { type: blob.type || 'audio/mp4' });
+      if (navigator.canShare && navigator.canShare({ files:[file] })){
+        navigator.share({ files:[file] }).catch(function(){});
+      } else {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name; a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+      }
+    });
+  }
+  function deleteRec(rec){
+    if (!confirm('¿Borrar el casete del ' + fmtDate(rec.createdAt) + '?')) return;
+    if (playingId === rec.id) stopPlayback();
+    idbDel(rec.id).catch(function(){});
+    recordings = recordings.filter(function(r){ return r.id !== rec.id; });
+    saveMeta(); renderList();
+  }
+  function renderList(){
+    tapeList.innerHTML = '';
+    if (!recordings.length){
+      tapeList.innerHTML = '<div class="empty">SIN CASETES TODAVÍA<br>PULSA REC Y HABLA</div>';
+      return;
+    }
+    recordings.forEach(function(rec){
+      var item = document.createElement('div'); item.className = 'tape-item';
+      var info = document.createElement('div'); info.className = 'info';
+      info.innerHTML = '<div class="when"></div><div class="dur"></div>';
+      info.querySelector('.when').textContent = fmtDate(rec.createdAt);
+      info.querySelector('.dur').textContent = 'DURACIÓN ' + fmt(rec.duration);
+      var play = document.createElement('button');
+      play.textContent = '▶'; play.title = 'Escuchar';
+      play.onclick = function(){ playRec(rec); };
+      var share = document.createElement('button');
+      share.textContent = '⬆'; share.title = 'Compartir audio';
+      share.onclick = function(){ shareRec(rec); };
+      var del = document.createElement('button');
+      del.className = 'del'; del.textContent = '✕'; del.title = 'Borrar';
+      del.onclick = function(){ deleteRec(rec); };
+      item.appendChild(info); item.appendChild(play);
+      item.appendChild(share); item.appendChild(del);
+      tapeList.appendChild(item);
+    });
+  }
 
-        function loadPage(pageNum) {
-            pageNumberDisplay.textContent = pageNum;
-            prevPageBtn.disabled = pageNum === 1;
-            notepad.value = notesData[pageNum] || '';
-            localStorage.setItem('detectiveCurrentPage', pageNum);
-            
-            if (isClassified) toggleClassified();
-            
-            if (Math.random() < 0.15) {
-                coffeeStain.style.opacity = '1';
-                coffeeStain.style.top = Math.random() * 60 + '%';
-                coffeeStain.style.left = Math.random() * 60 + '%';
-                coffeeStain.style.transform = `rotate(${Math.random() * 360}deg)`;
-            } else {
-                coffeeStain.style.opacity = '0';
-            }
-        }
+  recBtn.onclick = startRecording;
+  stopBtn.onclick = function(){
+    if (recState === 'recording' || recState === 'starting') stopRecording();
+    else { stopPlayback(); setStatus('Lista'); counterEl.textContent = '00:00'; }
+  };
+  playBtn.onclick = function(){
+    if (playingId){ stopPlayback(); setStatus('Lista'); return; }
+    if (recordings.length) playRec(recordings[0]); else setStatus('Sin casetes');
+  };
+  tapesBtn.onclick = function(){ renderList(); sheet.classList.add('open'); };
+  document.getElementById('closeSheet').onclick = function(){
+    sheet.classList.remove('open'); };
+  sheet.addEventListener('click', function(e){
+    if (e.target === sheet) sheet.classList.remove('open'); });
 
-        function saveCurrentPage() {
-            notesData[currentPage] = notepad.value;
-            localStorage.setItem('detectiveNotesOnly', JSON.stringify(notesData));
-        }
-
-        function turnPage(direction) {
-            saveCurrentPage();
-            let newPage = currentPage + direction;
-            if (newPage < 1) newPage = 1;
-            if (newPage > totalPages) newPage = totalPages;
-            
-            if (newPage !== currentPage) {
-                paperElement.classList.add('animating-page');
-                playPaperSound();
-                setTimeout(() => { currentPage = newPage; loadPage(currentPage); }, 200);
-                setTimeout(() => { paperElement.classList.remove('animating-page'); }, 400);
-            }
-        }
-
-        // --- NAVEGACIÓN ---
-        goToArchiveBtn.addEventListener('click', () => {
-            saveCurrentPage();
-            mainApp.classList.add('hidden');
-            archiveApp.classList.remove('hidden');
-            renderCassettes();
-        });
-
-        backToNoteBtn.addEventListener('click', () => {
-            // Detener todos los audios al volver
-            document.querySelectorAll('.cassette-audio-tag').forEach(audio => {
-                audio.pause();
-                audio.currentTime = 0;
-            });
-            document.querySelectorAll('.cassette-tape').forEach(c => c.classList.remove('is-playing'));
-            
-            archiveApp.classList.add('hidden');
-            mainApp.classList.remove('hidden');
-        });
-
-        // --- GRABACIÓN, TRANSCRIPCIÓN E INDEXEDDB ---
-        let mediaRecorder, audioChunks = [], isRecording = false, recStream = null;
-        let recStart = 0, recTimerInt = null, recognition = null, finalTranscript = '', interimTranscript = '';
-        const bigRecBtn = document.getElementById('bigRecBtn');
-        const recTimer = document.getElementById('recTimer');
-        const recStatus = document.getElementById('recStatus');
-        const liveTranscript = document.getElementById('liveTranscript');
-
-        function idb() { return new Promise((res, rej) => { const r = indexedDB.open('libretaPoliciaDB', 1); r.onupgradeneeded = () => r.result.createObjectStore('audios'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-        async function idbPut(id, blob) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('audios','readwrite'); tx.objectStore('audios').put(blob, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
-        async function idbGet(id) { const db = await idb(); return new Promise((res, rej) => { const rq = db.transaction('audios').objectStore('audios').get(id); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); }
-        async function idbDel(id) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('audios','readwrite'); tx.objectStore('audios').delete(id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
-        function saveMeta() { try { localStorage.setItem('detectiveCasetes_v4', JSON.stringify(recordingsData.map(({audioBase64, ...r}) => r))); } catch(e) { alert('No se pudo guardar la nota. Exporta el texto cuanto antes.'); } }
-        async function migrateOld() {
-            try {
-                const v4 = localStorage.getItem('detectiveCasetes_v4');
-                if (v4) { recordingsData = JSON.parse(v4); return; }
-                const old = JSON.parse(localStorage.getItem('detectiveAudios_v3') || '[]');
-                recordingsData = [];
-                for (const rec of old) {
-                    const item = { id: rec.id, labelText: rec.labelText || 'Casete', createdAt: rec.id, duration: 0, transcript: rec.transcript || '', page: null };
-                    if (rec.audioBase64) { try { const blob = await (await fetch(rec.audioBase64)).blob(); await idbPut(rec.id, blob); } catch(e) { item.audioBase64 = rec.audioBase64; } }
-                    recordingsData.push(item);
-                }
-                saveMeta();
-            } catch(e) { console.error(e); }
-        }
-        function fmtDur(s) { s = Math.max(0, Math.round(s||0)); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
-        function fmtDate(ts) { return new Date(ts).toLocaleString('es-ES', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
-        function diaryText(rec) { return fmtDate(rec.createdAt) + String.fromCharCode(10,10) + (rec.transcript || '(Sin transcripción. Audio guardado en el casete.)') + String.fromCharCode(10); }
-
-        const IS_STANDALONE = !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
-        let recState = 'idle'; // idle | starting | recording | stopping
-        let stopSafetyTimer = null, recFinalized = true, recognitionRestarts = 0;
-        if (IS_STANDALONE) {
-            document.getElementById('standaloneNote').classList.remove('hidden');
-            document.getElementById('openSafariBtn').classList.remove('hidden');
-            liveTranscript.textContent = 'En pantalla de inicio se graba el audio sin transcripción en vivo. Pulsa REC, habla y pulsa STOP: el casete se guarda igual.';
-        }
-
-        function startRecognition() {
-            finalTranscript = ''; interimTranscript = ''; recognitionRestarts = 0;
-            if (IS_STANDALONE) return; // iOS bloquea el reconocimiento en standalone y puede colgar la grabación
-            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SR) { liveTranscript.textContent = 'Este navegador no ofrece transcripción. El audio se guardará y podrás descargarlo o compartirlo.'; return; }
-            try {
-                recognition = new SR(); recognition.lang = 'es-ES'; recognition.continuous = true; recognition.interimResults = true;
-                recognition.onresult = e => { interimTranscript = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const txt = e.results[i][0].transcript; if (e.results[i].isFinal) finalTranscript += txt + ' '; else interimTranscript += txt; } liveTranscript.textContent = (finalTranscript + interimTranscript).trim() || 'Escuchando…'; };
-                recognition.onerror = e => { recognitionRestarts = 99; if (e.error !== 'no-speech' && e.error !== 'aborted') liveTranscript.textContent = 'La transcripción falló (' + e.error + '). El audio se guarda igual y STOP sigue funcionando.'; };
-                recognition.onend = () => { if (recState === 'recording' && recognitionRestarts < 5) { recognitionRestarts++; const r = recognition; setTimeout(() => { if (recState === 'recording' && recognition === r) { try { r.start(); } catch(e) { recognitionRestarts = 99; } } }, 350); } };
-                recognition.start();
-            } catch(e) { recognition = null; liveTranscript.textContent = 'No se pudo iniciar la transcripción. El audio se guarda igual.'; }
-        }
-        function stopRecognition() { if (recognition) { try { recognition.onend = null; recognition.onerror = null; recognition.abort(); } catch(e) { try { recognition.stop(); } catch(e2) {} } recognition = null; } }
-
-        function resetRecUI(statusText) {
-            clearInterval(recTimerInt); recTimerInt = null;
-            if (stopSafetyTimer) { clearTimeout(stopSafetyTimer); stopSafetyTimer = null; }
-            recordIndicator.classList.add('hidden'); recordBtn.style.color = '#a8a29e';
-            bigRecBtn.classList.remove('recording'); bigRecBtn.textContent = 'REC'; bigRecBtn.disabled = false;
-            if (statusText) recStatus.textContent = statusText;
-        }
-        function releaseStream() { if (recStream) { try { recStream.getTracks().forEach(t => t.stop()); } catch(e) {} recStream = null; } }
-
-        async function finalizeRecording() {
-            if (recFinalized) return;
-            recFinalized = true;
-            const duration = recStart ? (Date.now() - recStart) / 1000 : 0;
-            const mimeType = (mediaRecorder && mediaRecorder.mimeType) || 'audio/mp4';
-            const chunks = audioChunks; audioChunks = [];
-            const transcript = (finalTranscript + interimTranscript).trim();
-            finalTranscript = ''; interimTranscript = '';
-            const blob = new Blob(chunks, { type: mimeType });
-            stopRecognition();
-            // No cerramos el micrófono: en iOS standalone, parar los tracks hace que
-            // el segundo getUserMedia se cuelgue. Reutilizamos el stream entre notas
-            // y solo lo liberamos al salir de la página (pagehide).
-            isRecording = false;
-            if (!blob.size) { recState = 'idle'; resetRecUI('SIN AUDIO · PRUEBA OTRA VEZ'); liveTranscript.textContent = 'No llegó audio del micrófono. Revisa el permiso de micrófono y prueba de nuevo.'; return; }
-            const now = new Date(); const id = Date.now();
-            const rec = { id, labelText: 'Pág. ' + currentPage + ' - ' + now.getDate() + '/' + (now.getMonth()+1), createdAt: id, duration, transcript, page: currentPage };
-            try { await idbPut(id, blob); } catch(e) { alert('No se pudo guardar el audio en el teléfono.'); }
-            recordingsData.unshift(rec); saveMeta();
-            recState = 'idle';
-            resetRecUI('CASETE GUARDADO · REC PARA OTRA NOTA');
-            liveTranscript.textContent = IS_STANDALONE && !rec.transcript ? 'Casete guardado sin transcripción. Pulsa REC para otra nota, o ve a la caja de evidencias para compartir el audio.' : 'Casete guardado. Pulsa REC para grabar otra nota.';
-        }
-
-        function stopRecording() {
-            if (recState !== 'recording' && recState !== 'starting') return;
-            recState = 'stopping'; isRecording = false;
-            recStatus.textContent = 'GUARDANDO CASETE…';
-            bigRecBtn.textContent = 'STOP';
-            stopRecognition();
-            clearInterval(recTimerInt); recTimerInt = null;
-            // Red de seguridad: si onstop nunca llega (fallo conocido en iOS), guardamos igual con lo grabado.
-            stopSafetyTimer = setTimeout(() => { finalizeRecording(); }, 2500);
-            try {
-                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-                    try { mediaRecorder.requestData(); } catch(e) {}
-                    mediaRecorder.stop();
-                } else {
-                    finalizeRecording();
-                }
-            } catch(e) { finalizeRecording(); }
-        }
-
-        async function acquireStream() {
-            // Reutilizar el micrófono ya abierto: clave para notas consecutivas en iOS.
-            if (recStream && recStream.getAudioTracks().some(tr => tr.readyState === 'live')) return recStream;
-            releaseStream();
-            let timedOut = false;
-            const gum = navigator.mediaDevices.getUserMedia({ audio: true });
-            gum.then(s => { if (timedOut) { try { s.getTracks().forEach(tr => tr.stop()); } catch(e) {} } }).catch(() => {});
-            recStream = await Promise.race([
-                gum,
-                new Promise((_, rej) => setTimeout(() => { timedOut = true; rej(new Error('timeout-microfono')); }, 10000))
-            ]);
-            return recStream;
-        }
-        window.addEventListener('pagehide', () => { stopRecognition(); releaseStream(); });
-
-        async function toggleRecording() {
-            if (recState === 'recording') { stopRecording(); return; }
-            if (recState === 'starting') { // cancelar arranque sin quedarse colgado en STOP
-                recState = 'stopping'; recStatus.textContent = 'CANCELANDO…'; return;
-            }
-            if (recState !== 'idle') return;
-            recState = 'starting'; recFinalized = false;
-            finalTranscript = ''; interimTranscript = '';
-            bigRecBtn.textContent = '…'; recStatus.textContent = 'ABRIENDO MICRÓFONO…';
-            try {
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) throw new Error('sin-grabadora');
-                await acquireStream();
-                if (recState !== 'starting') { recState = 'idle'; recFinalized = true; resetRecUI('PULSA REC Y HABLA'); return; }
-                const types = ['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm','audio/ogg'];
-                const mime = types.find(t => MediaRecorder.isTypeSupported(t));
-                try {
-                    mediaRecorder = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
-                } catch(e) { // stream reutilizado inservible: pedir uno nuevo una vez
-                    releaseStream(); await acquireStream();
-                    if (recState !== 'starting') { recState = 'idle'; recFinalized = true; resetRecUI('PULSA REC Y HABLA'); return; }
-                    mediaRecorder = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
-                }
-                audioChunks = [];
-                mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
-                mediaRecorder.onstop = () => { finalizeRecording(); };
-                mediaRecorder.onerror = () => { finalizeRecording(); };
-                mediaRecorder.start(1000);
-                recState = 'recording'; isRecording = true; recStart = Date.now();
-                recordIndicator.classList.remove('hidden'); recordBtn.style.color = '#ef4444';
-                bigRecBtn.classList.add('recording'); bigRecBtn.textContent = 'STOP'; bigRecBtn.disabled = false;
-                recStatus.textContent = IS_STANDALONE ? 'GRABANDO AUDIO · PULSA STOP' : 'GRABANDO EVIDENCIA';
-                liveTranscript.textContent = IS_STANDALONE ? 'Grabando audio… La transcripción en vivo no está disponible en pantalla de inicio.' : 'Escuchando…';
-                recTimer.textContent = '00:00';
-                recTimerInt = setInterval(() => recTimer.textContent = fmtDur((Date.now()-recStart)/1000), 250);
-                startRecognition();
-            } catch (err) {
-                recState = 'idle'; isRecording = false; recFinalized = true;
-                releaseStream(); resetRecUI('SIN MICRÓFONO');
-                alert('Se necesita acceso al micrófono. Ve a Ajustes, Safari, Micrófono, Permitir. Si estás en pantalla de inicio y sigue fallando, graba desde Safari.');
-            }
-        }
-        recordBtn.addEventListener('click', toggleRecording);
-        bigRecBtn.addEventListener('click', toggleRecording);
-
-        async function shareText(rec) {
-            const text = diaryText(rec);
-            if (navigator.share) { try { await navigator.share({ title: 'Diario ' + fmtDate(rec.createdAt), text }); return; } catch(e) { if (e.name === 'AbortError') return; } }
-            try { await navigator.clipboard.writeText(text); alert('Texto copiado. Pégalo en tu diario de Pages.'); } catch(e) { prompt('Copia el texto para Pages:', text); }
-        }
-        function downloadText(rec) {
-            const blob = new Blob([diaryText(rec)], { type: 'text/plain;charset=utf-8' });
-            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-            a.download = 'diario-' + new Date(rec.createdAt).toISOString().slice(0,16).replace(/[:T]/g,'-') + '.txt'; a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        }
-        async function downloadAudio(rec) {
-            const blob = rec.audioBase64 ? await (await fetch(rec.audioBase64)).blob() : await idbGet(rec.id);
-            if (!blob) { alert('Audio no encontrado.'); return; }
-            const ext = blob.type.includes('webm') ? 'webm' : blob.type.includes('ogg') ? 'ogg' : 'm4a';
-            const file = new File([blob], 'casete-' + rec.id + '.' + ext, { type: blob.type });
-            if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Casete' }); return; } catch(e) { if (e.name === 'AbortError') return; } }
-            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        }
-
-        // --- RENDERIZADO DE CASETES ---
-        async function renderCassettes() {
-            cassetteList.innerHTML = '';
-            if (recordingsData.length === 0) { cassetteList.innerHTML = '<p class="text-stone-500 text-center mt-10 typewriter-font text-lg">SIN GRABACIONES.</p>'; return; }
-            for (const rec of recordingsData) {
-                const card = document.createElement('div'); card.className = 'cassette-card';
-                let src = rec.audioBase64 || '';
-                if (!src) { try { const blob = await idbGet(rec.id); if (blob) src = URL.createObjectURL(blob); } catch(e) {} }
-                card.innerHTML = `
-                    <div class="cassette-tape mb-3" id="cassette-${rec.id}">
-                        <div class="cassette-screw screw-tl"></div><div class="cassette-screw screw-tr"></div>
-                        <div class="cassette-label"><div class="w-full text-center handwritten-text handwritten-font">${rec.labelText || 'Casete'}</div></div>
-                        <div class="cassette-window"><div class="cassette-wheel"><div class="cassette-wheel-inner"></div></div><div class="cassette-wheel"><div class="cassette-wheel-inner"></div></div></div>
-                        <div class="cassette-bottom"></div><div class="cassette-screw screw-bl"></div><div class="cassette-screw screw-br"></div>
-                        <audio class="cassette-audio-tag" src="${src}"></audio>
-                    </div>
-                    <p class="text-stone-300 typewriter-font text-sm mb-2">${fmtDate(rec.createdAt)} · ${fmtDur(rec.duration)} · toca el casete para escuchar</p>
-                    <textarea class="transcript-box typewriter-font" placeholder="Sin transcripción. Puedes escribirla aquí."></textarea>
-                    <div class="flex flex-wrap gap-2 mt-2">
-                        <button class="ev-btn share-btn">Compartir a Pages</button>
-                        <button class="ev-btn txt-btn">Descargar .txt</button>
-                        <button class="ev-btn audio-btn">Audio</button>
-                        <button class="ev-btn del-btn">Borrar</button>
-                    </div>`;
-                const tape = card.querySelector('.cassette-tape'), audioEl = card.querySelector('audio'), box = card.querySelector('.transcript-box');
-                box.value = rec.transcript || '';
-                box.addEventListener('input', () => { rec.transcript = box.value; saveMeta(); });
-                tape.addEventListener('click', () => {
-                    if (!src) { alert('Audio no encontrado en este teléfono.'); return; }
-                    if (audioEl.paused) {
-                        document.querySelectorAll('.cassette-audio-tag').forEach(o => { if (o !== audioEl && !o.paused) { o.pause(); o.currentTime = 0; o.closest('.cassette-tape').classList.remove('is-playing'); } });
-                        audioEl.play().then(() => tape.classList.add('is-playing')).catch(() => alert('No se pudo reproducir. Revisa volumen y silencio.'));
-                    } else { audioEl.pause(); tape.classList.remove('is-playing'); }
-                });
-                audioEl.addEventListener('ended', () => { tape.classList.remove('is-playing'); audioEl.currentTime = 0; });
-                card.querySelector('.share-btn').addEventListener('click', () => shareText(rec));
-                card.querySelector('.txt-btn').addEventListener('click', () => downloadText(rec));
-                card.querySelector('.audio-btn').addEventListener('click', () => downloadAudio(rec));
-                card.querySelector('.del-btn').addEventListener('click', async () => {
-                    if (!confirm('¿Tirar casete a la basura?')) return;
-                    recordingsData = recordingsData.filter(r => r.id !== rec.id); saveMeta();
-                    try { await idbDel(rec.id); } catch(e) {}
-                    renderCassettes();
-                });
-                cassetteList.appendChild(card);
-            }
-        }
-
-        // --- UTILIDADES ---
-        function toggleFlexo() {
-            isFlexoOn = !isFlexoOn;
-            document.body.classList.toggle('flexo-mode');
-            localStorage.setItem('detectiveFlexo', isFlexoOn);
-            flexoBtn.style.color = isFlexoOn ? '#fbbf24' : '#a8a29e'; 
-        }
-        flexoBtn.addEventListener('click', toggleFlexo);
-
-        function toggleClassified() {
-            isClassified = !isClassified;
-            if (isClassified) { notepad.classList.add('classified'); notepad.blur(); } 
-            else { notepad.classList.remove('classified'); }
-        }
-        notepad.addEventListener('dblclick', toggleClassified);
-
-        notepad.addEventListener('input', saveCurrentPage);
-        nextPageBtn.addEventListener('click', () => turnPage(1));
-        nextPageBtn.addEventListener('touchstart', (e) => { e.preventDefault(); turnPage(1); }, {passive: false});
-        prevPageBtn.addEventListener('click', () => turnPage(-1));
-
-        notepad.addEventListener('keydown', (e) => {
-            if (isClassified) { e.preventDefault(); return; } 
-            if (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace') {
-                if (e.key === 'Enter') playReturnSound();
-                else playTypewriterSound();
-            }
-        });
-
-        // Audio de teclado
-        let synthCtx;
-        function initSynth() {
-            if (!synthCtx) synthCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (synthCtx.state === 'suspended') synthCtx.resume();
-            return synthCtx;
-        }
-
-        function playTypewriterSound() {
-            try {
-                const ctx = initSynth(); const osc = ctx.createOscillator(); const gain = ctx.createGain();
-                osc.type = 'square'; osc.frequency.setValueAtTime(100 + Math.random() * 50, ctx.currentTime); 
-                gain.gain.setValueAtTime(0.04, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
-                osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.04);
-            } catch (e) {}
-        }
-
-        function playReturnSound() {
-             try {
-                const ctx = initSynth(); const osc = ctx.createOscillator(); const gain = ctx.createGain();
-                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, ctx.currentTime); 
-                osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.15);
-                gain.gain.setValueAtTime(0.08, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
-                osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.15);
-            } catch (e) {}
-        }
-
-        function playPaperSound() {
-             try {
-                const ctx = initSynth(); const bufferSize = ctx.sampleRate * 0.15;
-                const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate); const data = buffer.getChannelData(0);
-                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-                const noise = ctx.createBufferSource(); noise.buffer = buffer;
-                const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 800;
-                const gain = ctx.createGain(); gain.gain.setValueAtTime(0.15, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
-                noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination); noise.start();
-            } catch (e) {}
-        }
-
-        init();
-    </script>
+  loadMeta();
+})();
+</script>
 </body>
 </html>
-
-
