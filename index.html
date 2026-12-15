@@ -3,944 +3,202 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Grabadora y Libreta</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Grabadora y Libreta">
-<meta name="theme-color" content="#2b2622">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%232b2622'/%3E%3Crect x='22' y='48' width='136' height='84' rx='10' fill='%23e8dcc3'/%3E%3Ccircle cx='62' cy='90' r='17' fill='%232b2622'/%3E%3Ccircle cx='118' cy='90' r='17' fill='%232b2622'/%3E%3Ccircle cx='62' cy='90' r='6' fill='%23e8dcc3'/%3E%3Ccircle cx='118' cy='90' r='6' fill='%23e8dcc3'/%3E%3Ccircle cx='150' cy='34' r='9' fill='%23c0392b'/%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-title" content="Grabadora">
+<meta name="theme-color" content="#0b1e3a">
+<title>Grabadora</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230b1e3a'/%3E%3Crect x='22' y='48' width='136' height='84' rx='10' fill='%23e8dcc0'/%3E%3Ccircle cx='62' cy='90' r='17' fill='none' stroke='%230b1e3a' stroke-width='7'/%3E%3Ccircle cx='118' cy='90' r='17' fill='none' stroke='%230b1e3a' stroke-width='7'/%3E%3Crect x='22' y='24' width='136' height='14' fill='%23c9a227'/%3E%3C/svg%3E">
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { height:100%; }
-  body { font-family:-apple-system,"Helvetica Neue",Arial,sans-serif; background:#171310;
-    overflow:hidden; height:100dvh; display:flex; justify-content:center;
-    user-select:none; -webkit-user-select:none; touch-action:manipulation; }
-  .recorder { position:relative; width:100%; max-width:520px; height:100dvh;
-    background:linear-gradient(160deg,#4a4239 0%,#38302a 45%,#2b2622 100%);
-    box-shadow:inset 0 2px 0 rgba(255,255,255,.14), inset 0 -3px 8px rgba(0,0,0,.55);
-    padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 14px);
-    display:flex; flex-direction:column; gap:12px; }
-  .screw { position:absolute; width:12px; height:12px; border-radius:50%;
-    background:radial-gradient(circle at 35% 30%,#d8d2c4,#8a8378 60%,#55504a);
-    box-shadow:inset 0 -1px 2px rgba(0,0,0,.6); }
-  .screw::after { content:""; position:absolute; left:1px; right:1px; top:5px; height:2px;
-    background:#4c4741; transform:rotate(38deg); border-radius:2px; }
-  .screw.tl{top:10px;left:10px}.screw.tr{top:10px;right:10px}
-  .screw.bl{bottom:10px;left:10px}.screw.br{bottom:10px;right:10px}
-  .brand { display:flex; justify-content:space-between; align-items:center; padding:2px 14px 0; }
-  .brand .name { color:#e8dcc3; letter-spacing:.35em; font-size:13px; font-weight:700; }
-  .brand .model { color:#a99e8a; letter-spacing:.18em; font-size:10px; }
-  .window { background:linear-gradient(180deg,#241f1b,#171310); border-radius:14px;
-    padding:16px 16px 12px; box-shadow:inset 0 3px 10px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.10); }
-  .cassette { background:linear-gradient(165deg,#efe3c8,#e0d0ab 55%,#cdbb8d); border-radius:10px;
-    padding:14px 16px 10px; box-shadow:0 3px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.7); }
-  .cassette .label { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
-  .cassette .label .side { font-size:11px; font-weight:800; letter-spacing:.25em; color:#7a5c2e; }
-  .cassette .label .mins { font-size:11px; font-weight:700; letter-spacing:.15em; color:#97804f; }
-  .tape-window { background:linear-gradient(180deg,#3a2c1c,#241a10); border-radius:8px; height:92px;
-    display:flex; align-items:center; justify-content:space-between; padding:0 26px;
-    position:relative; overflow:hidden; box-shadow:inset 0 4px 12px rgba(0,0,0,.9); }
-  .tape-window::before { content:""; position:absolute; left:0; right:0; top:50%; height:34px;
-    transform:translateY(-50%);
-    background:linear-gradient(180deg,rgba(90,58,30,0),rgba(90,58,30,.55),rgba(90,58,30,0)); }
-  .reel { width:64px; height:64px; border-radius:50%; position:relative; flex:none;
-    background:radial-gradient(circle,#f4ecd8 0 26%,#d9c9a3 27% 34%,#4a3421 35% 100%);
-    box-shadow:0 2px 6px rgba(0,0,0,.7); }
-  .reel .hub { position:absolute; inset:0; animation:spin 1.6s linear infinite; animation-play-state:paused; }
-  .reel .hub i { position:absolute; left:50%; top:50%; width:9px; height:26px;
-    margin:-13px 0 0 -4.5px; background:#f4ecd8; border-radius:4px; }
-  .reel .hub i:nth-child(2){transform:rotate(60deg)}
-  .reel .hub i:nth-child(3){transform:rotate(120deg)}
-  .reel .hub::after { content:""; position:absolute; left:50%; top:50%; width:16px; height:16px;
-    margin:-8px; border-radius:50%; background:#8a6f45; box-shadow:inset 0 2px 3px rgba(0,0,0,.6); }
-  body.playing .reel .hub, body.recording .reel .hub { animation-play-state:running; }
-  @keyframes spin { to { transform:rotate(360deg);} }
-  .cassette .foot { display:flex; justify-content:space-between; margin-top:10px;
-    font-size:10px; letter-spacing:.3em; color:#97804f; font-weight:700; }
-  .meter-row { display:flex; align-items:center; gap:14px; padding:0 6px; }
-  .counter { background:#100d0b; color:#f2e7cd; border-radius:8px; padding:8px 16px;
-    font-family:Menlo,monospace; font-size:30px; font-weight:700; letter-spacing:.12em;
-    box-shadow:inset 0 3px 8px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.10);
-    min-width:132px; text-align:center; }
-  .lamp { width:18px; height:18px; border-radius:50%; flex:none;
-    background:radial-gradient(circle at 35% 30%,#7a4a44,#4a2320 70%);
-    box-shadow:inset 0 2px 3px rgba(0,0,0,.7); }
-  body.recording .lamp { background:radial-gradient(circle at 35% 30%,#ffb3a3,#e0311d 65%);
-    box-shadow:0 0 16px 4px rgba(224,49,29,.75); animation:pulse 1.2s ease-in-out infinite; }
-  @keyframes pulse { 50% { box-shadow:0 0 6px 1px rgba(224,49,29,.5);} }
-  .status { color:#cbbd9d; font-size:12px; letter-spacing:.22em; font-weight:700; text-transform:uppercase; }
-  .speaker { flex:1; min-height:70px; border-radius:12px; position:relative;
-    background:radial-gradient(circle at center,#14100d 2.6px,transparent 3.4px) 0 0/16px 16px,
-      linear-gradient(160deg,#40382f,#2e2823);
-    box-shadow:inset 0 3px 10px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.08); }
-  .mic { position:absolute; right:16px; bottom:12px; display:flex; align-items:center; gap:7px;
-    color:#a99e8a; font-size:10px; letter-spacing:.3em; font-weight:700; }
-  .mic i { width:9px; height:9px; border-radius:50%; background:#14100d;
-    box-shadow:inset 0 1px 2px #000, 0 1px 0 rgba(255,255,255,.12); }
-  .keys { display:flex; gap:10px; }
-  .key { flex:1; border:none; cursor:pointer; border-radius:10px; padding:20px 0 16px;
-    font-size:15px; font-weight:800; letter-spacing:.2em; color:#efe6d2;
-    background:linear-gradient(180deg,#5a5044,#3c352e 70%,#2e2823);
-    box-shadow:0 6px 0 #1b1713, 0 10px 14px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.25);
-    transition:transform .05s, box-shadow .05s; }
-  .key:active, .key.down { transform:translateY(5px);
-    box-shadow:0 1px 0 #1b1713, 0 4px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.2); }
-  .key .dot { display:block; width:14px; height:14px; margin:0 auto 8px; border-radius:50%;
-    background:#e0311d; box-shadow:inset 0 2px 3px rgba(0,0,0,.5); }
-  .key .sq { display:block; width:14px; height:14px; margin:0 auto 8px; background:#efe6d2; border-radius:2px; }
-  .key .tri { display:block; width:0; height:0; margin:0 auto 8px;
-    border-left:16px solid #7fb069; border-top:9px solid transparent; border-bottom:9px solid transparent; }
-  .tapes-btn { border:none; cursor:pointer; border-radius:10px; padding:14px;
-    background:rgba(0,0,0,.35); color:#e8dcc3; font-size:13px; font-weight:800; letter-spacing:.3em;
-    box-shadow:inset 0 2px 6px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.10); }
-  .bottom-row { display:flex; gap:10px; }
-  .bottom-row .tapes-btn { flex:1; }
-  .share-last { flex:1; border:none; cursor:pointer; border-radius:10px; padding:14px 8px;
-    background:linear-gradient(180deg,#7fb069,#5c8a4a); color:#fff; font-size:13px;
-    font-weight:800; letter-spacing:.12em;
-    box-shadow:0 4px 0 #3c5c30, 0 8px 12px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35); }
-  .share-last:active { transform:translateY(3px); box-shadow:0 1px 0 #3c5c30; }
-  .share-last[hidden] { display:none; }
-  .sheet { position:fixed; inset:0; background:rgba(10,8,6,.72); display:none; z-index:10; }
-  .sheet.open { display:block; }
-  .sheet .panel { position:absolute; left:0; right:0; bottom:0; max-height:78dvh; overflow:auto;
-    background:linear-gradient(180deg,#3c352e,#2b2622); border-radius:20px 20px 0 0;
-    padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);
-    box-shadow:0 -8px 30px rgba(0,0,0,.7); }
-  .sheet h2 { color:#e8dcc3; font-size:14px; letter-spacing:.3em; margin-bottom:14px;
-    display:flex; justify-content:space-between; align-items:center; }
-  .sheet h2 button { background:none; border:none; color:#cbbd9d; font-size:22px; cursor:pointer; padding:4px 8px; }
-  .tape-item { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:12px; margin-bottom:10px;
-    border-radius:12px; background:linear-gradient(165deg,#efe3c8,#ddcba4);
-    box-shadow:0 3px 8px rgba(0,0,0,.45); }
-  .tape-item .info { flex:1; min-width:0; }
-  .tape-item .when { font-weight:800; color:#4a3a22; font-size:15px; }
-  .tape-item .dur { color:#97804f; font-size:12px; font-weight:700; letter-spacing:.1em; margin-top:2px; }
-  .tape-item .label-title { width:100%; display:flex; align-items:center; gap:8px;
-    background:rgba(255,252,240,.55); border-radius:8px; padding:8px 10px;
-    box-shadow:inset 0 1px 3px rgba(122,92,46,.25); }
-  .tape-item .label-title .pencil { color:#97804f; font-size:15px; flex:none; }
-  .tape-item .label-title input { flex:1; min-width:0; border:none; outline:none; background:transparent;
-    font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;
-    font-size:19px; color:#3d2c14; padding:2px 0;
-    border-bottom:1.5px dashed rgba(151,128,79,.65); border-radius:0;
-    -webkit-appearance:none; appearance:none; }
-  .tape-item .label-title input::placeholder { color:rgba(122,92,46,.55); font-size:16px; }
-  .tape-item .label-title input:focus { border-bottom:1.5px solid #7a5c2e; }
-  .tape-item button { border:none; cursor:pointer; border-radius:50%; width:46px; height:46px;
-    flex:none; font-size:17px; background:#38302a; color:#efe6d2; box-shadow:0 3px 0 #1b1713; }
-  .tape-item button:active { transform:translateY(2px); box-shadow:0 1px 0 #1b1713; }
-  .tape-item button.del { background:transparent; color:#8a5a4a; box-shadow:none; font-size:20px; }
-  .tape-item button.share-audio { width:100%; height:auto; border-radius:10px; padding:13px;
-    background:linear-gradient(180deg,#7fb069,#5c8a4a); color:#fff; font-size:14px;
-    font-weight:800; letter-spacing:.12em;
-    box-shadow:0 4px 0 #3c5c30, inset 0 1px 0 rgba(255,255,255,.35); }
-  .tape-item button.share-audio:active { transform:translateY(3px); box-shadow:0 1px 0 #3c5c30; }
-  .diary-panel { background:linear-gradient(180deg,#2e3a4a,#232c38) !important; }
-  .diary-head { text-align:center; color:#e8dcc3; margin-bottom:12px; }
-  .diary-head .badge { font-size:26px; }
-  .diary-head h3 { letter-spacing:.35em; font-size:16px; margin:4px 0 2px; }
-  .diary-head p { color:#a9b4c2; font-size:11px; letter-spacing:.22em; }
-  .diary-tools { display:flex; gap:8px; margin-bottom:12px; }
-  .diary-tools button { flex:1; border:none; cursor:pointer; border-radius:10px; padding:13px 6px;
-    font-size:12px; font-weight:800; letter-spacing:.08em; color:#fff;
-    background:linear-gradient(180deg,#5c7a9e,#41597a); box-shadow:0 4px 0 #2b3c54; }
-  .diary-tools button:active { transform:translateY(3px); box-shadow:0 1px 0 #2b3c54; }
-  .diary-entry { position:relative; margin-bottom:14px; border-radius:6px; padding:14px 14px 12px 34px;
-    background:repeating-linear-gradient(180deg,#f6efdc 0 27px,#d9e2ec 27px 28px);
-    box-shadow:0 4px 10px rgba(0,0,0,.5); }
-  .diary-entry::before { content:""; position:absolute; top:0; bottom:0; left:24px; width:2px;
-    background:rgba(192,57,43,.55); }
-  .diary-entry .d-date { font-family:Menlo,monospace; font-size:12px; font-weight:700;
-    letter-spacing:.14em; color:#7a2e22; text-transform:uppercase; }
-  .diary-entry .d-title { width:100%; border:none; outline:none; background:transparent;
-    font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive; font-size:21px;
-    color:#243447; padding:4px 0 0; -webkit-appearance:none; appearance:none; }
-  .diary-entry textarea { width:100%; border:none; outline:none; resize:vertical; min-height:112px;
-    background:transparent; font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;
-    font-size:19px; line-height:28px; color:#2c3e55; padding:0;
-    user-select:text; -webkit-user-select:text; -webkit-appearance:none; appearance:none; }
-  .diary-entry .d-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-  .diary-entry .d-actions button { border:none; cursor:pointer; border-radius:8px; padding:10px 12px;
-    font-size:12px; font-weight:800; letter-spacing:.06em; color:#fff;
-    background:#41597a; box-shadow:0 3px 0 #2b3c54; }
-  .diary-entry .d-actions button:active { transform:translateY(2px); box-shadow:0 1px 0 #2b3c54; }
-  .diary-entry .d-actions button.d-del { background:transparent; color:#8a5a4a; box-shadow:none; }
-  .tape-item button.to-diary { width:100%; height:auto; border-radius:10px; padding:13px;
-    background:linear-gradient(180deg,#5c7a9e,#41597a); color:#fff; font-size:14px;
-    font-weight:800; letter-spacing:.12em; box-shadow:0 4px 0 #2b3c54; }
-  body { flex-direction:column; align-items:center; }
-  .tabs { width:100%; max-width:520px; flex:none; display:flex; gap:0;
-    padding:calc(env(safe-area-inset-top) + 8px) 12px 8px; background:#171310; z-index:20; }
-  .tab { flex:1; border:none; cursor:pointer; padding:15px 6px; font-size:14px;
-    font-weight:800; letter-spacing:.22em; color:#a99e8a; background:#2b2622; }
-  .tab:first-child { border-radius:12px 0 0 12px; }
-  .tab:last-child { border-radius:0 12px 12px 0; }
-  .tab.active { color:#fff; background:linear-gradient(180deg,#7a5c2e,#5c4520);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.35); }
-  .tab.active.libreta-tab { background:linear-gradient(180deg,#41597a,#2b3c54); }
-  .view { display:none; width:100%; max-width:520px; flex:1; min-height:0; }
-  .view.active { display:flex; flex-direction:column; }
-  .recorder { height:auto; flex:1; min-height:0; padding-top:10px; }
-  .libreta { overflow:auto; background:linear-gradient(180deg,#2e3a4a,#232c38);
-    padding:18px 18px calc(env(safe-area-inset-bottom) + 18px); }
-  .empty { color:#a99e8a; text-align:center; padding:28px 0; letter-spacing:.15em; font-size:13px; line-height:2; }
-  .menu { align-items:center; justify-content:center; gap:22px; padding:28px 22px calc(env(safe-area-inset-bottom) + 28px); background:radial-gradient(120% 90% at 50% 0%,#3a332b,#171310 70%); }
-  .menu h1 { color:#e8dcc3; font-size:20px; letter-spacing:.34em; text-align:center; margin:0; }
-  .menu p { color:#a99e8a; letter-spacing:.18em; font-size:12px; text-align:center; margin:0; }
-  .menu-btn { width:100%; max-width:420px; border:none; cursor:pointer; border-radius:20px; padding:34px 22px; color:#fff; text-align:center; box-shadow:0 8px 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35); }
-  .menu-btn:active { transform:translateY(4px); box-shadow:0 4px 0 rgba(0,0,0,.45); }
-  .menu-btn .big { display:block; font-size:30px; font-weight:900; letter-spacing:.24em; }
-  .menu-btn .small { display:block; margin-top:10px; font-size:13px; letter-spacing:.14em; opacity:.9; }
-  .menu-rec { background:linear-gradient(180deg,#8a6a35,#5c4520); }
-  .menu-diary { background:linear-gradient(180deg,#4d688c,#2b3c54); }
-  .back-btn { align-self:flex-start; border:none; cursor:pointer; border-radius:10px; padding:12px 16px; margin:0 0 12px; font-size:13px; font-weight:800; letter-spacing:.14em; color:#e8dcc3; background:#2b2622; box-shadow:0 3px 0 #000; }
-  .libreta .back-btn { background:#41597a; color:#fff; box-shadow:0 3px 0 #1d2735; }
-  .topbar { position:sticky; top:0; z-index:30; flex:none; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; background:#171310; }
-  .topbar .back-btn { margin:0; width:100%; text-align:center; padding:16px; font-size:15px; }
-  .libreta .topbar { margin:-18px -18px 14px; background:#232c38; }
-  .transcript-note { color:#cbbd9d; font-size:12px; line-height:1.45; text-align:center; padding:2px 8px 0; }
-  .sheet h2 { position:sticky; top:-18px; background:#3c352e; padding:14px 0 10px; z-index:2; }
-
-  /* Pantalla completa real y volver accesible con el pulgar */
-  html{background:#171310}
-  body{position:fixed;inset:0;height:100dvh;width:100%}
-  .view{position:fixed;inset:0;width:100%;max-width:none;height:100dvh}
-  .view:not(.active){display:none!important}
-  .menu{padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 24px)}
-  #viewGrabadora{background:#2b2622}
-  #viewGrabadora .recorder{width:100%;max-width:none;flex:1;min-height:0;padding-top:calc(env(safe-area-inset-top) + 14px)}
-  #viewLibreta{overflow:hidden;padding:0;background:linear-gradient(180deg,#2e3a4a,#232c38)}
-  .libreta-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
-    padding:calc(env(safe-area-inset-top) + 18px) 18px 18px}
-  .thumbbar{flex:none;padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);
-    background:rgba(23,19,16,.96);box-shadow:0 -6px 18px rgba(0,0,0,.35);z-index:40}
-  #viewLibreta .thumbbar{background:rgba(35,44,56,.98)}
-  .thumbbar .back-btn{width:100%;margin:0;padding:18px 16px;font-size:16px;border-radius:14px;text-align:center}
-  .topbar{display:none!important}
-
-  .done-sheet{position:fixed;inset:0;background:rgba(10,8,6,.78);display:none;z-index:60;align-items:flex-end}
-  .done-sheet.open{display:flex}
-  .done-panel{width:100%;background:linear-gradient(180deg,#f3ead2,#e2d2ab);border-radius:24px 24px 0 0;padding:24px 20px calc(env(safe-area-inset-bottom) + 22px);box-shadow:0 -10px 34px rgba(0,0,0,.65)}
-  .done-panel h2{color:#3d2c14;font-size:24px;margin-bottom:8px}
-  .done-panel p{color:#5c4a2c;font-size:16px;line-height:1.45;margin-bottom:18px}
-  .done-btn{display:block;width:100%;border:none;cursor:pointer;border-radius:16px;padding:19px 16px;margin-top:12px;font-size:17px;font-weight:900;text-align:center;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.35)}
-  .done-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
-  .done-diary{background:linear-gradient(180deg,#4d688c,#2b3c54)}
-  .done-notes{background:linear-gradient(180deg,#7fb069,#5c8a4a)}
-  .done-again{background:linear-gradient(180deg,#8a6a35,#5c4520)}
-  .howto{background:#fff8df;border:2px dashed #b89b5e;border-radius:14px;padding:14px 16px;margin:0 0 14px;color:#3d2c14;font-size:15px;line-height:1.5}
-  .howto b{display:block;margin-bottom:6px;font-size:16px}
-  .entry-help{background:rgba(65,89,122,.12);border-left:4px solid #41597a;border-radius:8px;padding:10px 12px;margin:8px 0;color:#243447;font-size:15px;line-height:1.45;font-family:-apple-system,sans-serif}
-  .selection-bar{position:sticky;top:48px;z-index:3;background:#2b2622;border:1px solid rgba(232,220,195,.22);border-radius:16px;padding:14px;margin:0 0 14px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
-  .selection-bar p{color:#e8dcc3;font-size:15px;line-height:1.45;margin-bottom:12px}
-  .selection-row{display:flex;gap:10px;align-items:stretch}
-  .selection-row button{flex:1;border:none;cursor:pointer;border-radius:12px;padding:15px 10px;font-size:15px;font-weight:900;color:#2b2622;background:#e8dcc3;box-shadow:0 4px 0 #8a7a5c}
-  .selection-row button:active{transform:translateY(3px);box-shadow:0 1px 0 #8a7a5c}
-  .selection-count{display:none;color:#fff;font-weight:900;font-size:17px;text-align:center;margin:14px 0 10px}
-  .export-selected{display:none;width:100%;border:none;cursor:pointer;border-radius:16px;padding:20px 14px;margin-top:10px;background:linear-gradient(180deg,#7fb069,#5c8a4a);color:#fff;font-size:18px;font-weight:900;box-shadow:0 5px 0 #3c5c30}
-  .export-selected:disabled{opacity:.45;box-shadow:none}
-  .export-selected:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #3c5c30}
-  .selection-msg{display:none;color:#cbbd9d;font-size:14px;line-height:1.45;text-align:center;margin-top:10px}
-  .selection-bar.selecting .selection-count,.selection-bar.selecting .export-selected{display:block}
-  .selection-bar.selecting .selection-msg:not(:empty){display:block}
-  .tape-select{display:none;width:100%;align-items:center;gap:12px;background:rgba(65,89,122,.14);border:2px solid rgba(65,89,122,.35);border-radius:12px;padding:12px;font-size:16px;font-weight:900;color:#243447;cursor:pointer}
-  .tape-select input{width:30px;height:30px;accent-color:#41597a;flex:none}
-  .tape-item.selecting .tape-select{display:flex}
-  .tape-item.selected{outline:4px solid #7fb069;outline-offset:-4px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"Courier New",Courier,monospace;background:#071426;color:#e8dcc0;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column;background:radial-gradient(120% 90% at 50% 0%,#16305c 0%,#0b1e3a 55%,#071426 100%);padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 10px)}
+header{text-align:center;border-bottom:3px double #c9a227;padding-bottom:8px}
+.badge{font-size:11px;letter-spacing:4px;color:#c9a227}
+h1{margin:2px 0 0;font-size:26px;letter-spacing:6px;color:#f2e7c9;text-shadow:0 2px 0 #000}
+.sub{font-size:11px;letter-spacing:2px;color:#9db4d6}
+#deck{margin-top:12px;background:linear-gradient(180deg,#233a63,#14294d);border:2px solid #c9a227;border-radius:14px;padding:14px;box-shadow:0 10px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.15)}
+#cassette{background:#e8dcc0;color:#14294d;border-radius:10px;padding:10px 12px;border:2px solid #8a6d1c;position:relative}
+#cassette:before{content:"EVIDENCIA · NYPD";position:absolute;top:6px;right:10px;font-size:9px;letter-spacing:2px;color:#8a1f1f;border:1px solid #8a1f1f;padding:1px 5px;transform:rotate(3deg)}
+#tapeTitle{font-size:12px;letter-spacing:2px;font-weight:bold}
+#window{margin-top:10px;background:#1a1a1a;border-radius:8px;height:86px;display:flex;align-items:center;justify-content:space-around;position:relative;overflow:hidden}
+#window:before{content:"";position:absolute;left:18%;right:18%;top:50%;height:26px;transform:translateY(-50%);background:#3a2415;border-radius:4px}
+.reel{width:58px;height:58px;border-radius:50%;background:#e8dcc0;border:5px solid #555;position:relative;z-index:1}
+.reel:before,.reel:after{content:"";position:absolute;inset:8px;border-radius:50%;background:repeating-conic-gradient(#14294d 0 18deg,transparent 18deg 60deg)}
+.spin{animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#statusRow{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+#light{width:16px;height:16px;border-radius:50%;background:#551111;border:2px solid #c9a227}
+#light.on{background:#e33;box-shadow:0 0 14px #e33;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.45}}
+#counter{font-size:30px;font-weight:bold;letter-spacing:3px;color:#f2e7c9}
+#state{font-size:11px;letter-spacing:2px;color:#9db4d6;text-align:right}
+#keys{display:flex;gap:10px;margin-top:12px}
+.key{flex:1;border:2px solid #c9a227;border-radius:10px;padding:16px 0;font-family:inherit;font-size:17px;font-weight:bold;letter-spacing:2px;background:linear-gradient(180deg,#f2e7c9,#cbbd93);color:#14294d;box-shadow:0 5px 0 #6d5510}
+.key:active{transform:translateY(4px);box-shadow:0 1px 0 #6d5510}
+.key:disabled{opacity:.45}
+#rec{color:#8a1f1f}
+#listWrap{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:12px}
+#listHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#listHead h2{margin:0;font-size:14px;letter-spacing:3px;color:#c9a227}
+.smallBtn{font-family:inherit;font-size:12px;letter-spacing:1px;background:transparent;color:#f2e7c9;border:1px solid #c9a227;border-radius:8px;padding:8px 10px}
+#list{flex:1;overflow-y:auto;margin-top:8px;padding-bottom:6px}
+.tape{background:#e8dcc0;color:#14294d;border-radius:10px;padding:10px 12px;margin-bottom:10px;border-left:8px solid #c9a227}
+.tape.sel{outline:3px solid #c9a227;background:#f6edd2}
+.date{font-weight:bold;font-size:14px}
+.dur{font-size:12px;color:#5a4a1c;margin-top:2px}
+.title{width:100%;margin-top:8px;border:none;border-bottom:2px dotted #8a6d1c;background:transparent;font-family:inherit;font-size:16px;color:#14294d;padding:4px 2px;outline:none}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.actions button{flex:1;font-family:inherit;font-size:13px;font-weight:bold;padding:11px 4px;border-radius:8px;border:2px solid #14294d;background:#14294d;color:#f2e7c9}
+.actions button.alt{background:transparent;color:#14294d}
+.check{width:26px;height:26px;accent-color:#8a1f1f;flex:none}
+.rowTop{display:flex;gap:10px;align-items:flex-start}
+#exportBtn{width:100%;margin-top:8px;padding:16px;font-family:inherit;font-size:16px;font-weight:bold;letter-spacing:1px;border-radius:10px;border:2px solid #c9a227;background:#8a1f1f;color:#fff;display:none}
+#empty{text-align:center;color:#9db4d6;font-size:13px;letter-spacing:1px;padding:26px 10px;line-height:1.7}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);background:#f2e7c9;color:#14294d;border:2px solid #8a1f1f;border-radius:10px;padding:13px;text-align:center;font-weight:bold;display:none;z-index:9}
 </style>
 </head>
 <body>
-<section class="view menu active" id="viewMenu" aria-label="Menú principal">
-  <h1>MENÚ PRINCIPAL</h1>
-  <p>¿QUÉ QUIERES HACER?</p>
-  <button class="menu-btn menu-diary" id="menuLibreta"><span class="big">📓 DIARIO</span><span class="small">VER LA LIBRETA DE POLICÍA</span></button>
-  <button class="menu-btn menu-rec" id="menuGrabadora"><span class="big">● GRABADORA</span><span class="small">GRABAR UNA NOTA DE VOZ</span></button>
-</section>
-<section class="view" id="viewGrabadora">
-<div class="recorder">
-  <span class="screw tl"></span><span class="screw tr"></span>
-  <span class="screw bl"></span><span class="screw br"></span>
-  <div class="brand"><span class="name">GRABADORA</span></div>
-  <div class="window">
-    <div class="cassette">
-      <div class="label"><span class="side">A</span><span class="mins">DIARIO DE VOZ</span></div>
-      <div class="tape-window">
-        <div class="reel"><div class="hub"><i></i><i></i><i></i></div></div>
-        <div class="reel"><div class="hub"><i></i><i></i><i></i></div></div>
-      </div>
-      
+<div id="app">
+  <header>
+    <div class="badge">★ NEW YORK CITY POLICE ★</div>
+    <h1>GRABADORA</h1>
+    <div class="sub">UNIDAD DE EVIDENCIAS · 1974</div>
+  </header>
+
+  <section id="deck">
+    <div id="cassette">
+      <div id="tapeTitle">CASETE DE EVIDENCIA</div>
+      <div id="window"><div class="reel" id="reelL"></div><div class="reel" id="reelR"></div></div>
     </div>
-  </div>
-  <div class="meter-row">
-    <div class="counter" id="counter">00:00</div>
-    <div class="lamp"></div>
-    <div class="status" id="status">Lista</div>
-  </div>
-  <div class="speaker"></div>
-  <div class="keys">
-    <button class="key" id="recBtn"><span class="dot"></span>REC</button>
-    <button class="key" id="stopBtn"><span class="sq"></span>STOP</button>
-    <button class="key" id="playBtn"><span class="tri"></span>PLAY</button>
-  </div>
-  <div class="transcript-note" id="transcriptNote"></div>
-  <div class="bottom-row">
-    <button class="tapes-btn" id="tapesBtn">CASETES · 0</button>
-  </div>
-</div>
-  <div class="thumbbar"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
-</section>
-<div class="done-sheet" id="doneSheet" role="dialog" aria-label="Nota guardada">
-  <div class="done-panel">
-    <h2>✓ Nota guardada</h2>
-    <p>El audio queda guardado. No tienes que hacer nada ahora: por la tarde podrás seleccionar los casetes que quieras y pasarlos a Archivos.</p>
-    <button class="done-btn done-again" id="doneAgainBtn">● Grabar otra nota</button>
-    <button class="done-btn done-notes" id="doneTapesBtn">🎧 Ver casetes para pasar a Archivos</button>
-    <button class="done-btn done-diary" id="doneDiaryBtn">📓 Ver entrada en la libreta</button>
-  </div>
-</div>
-<div class="sheet" id="sheet">
-  <div class="panel">
-    <h2>CASETES <button id="closeSheet" aria-label="Cerrar">✕</button></h2>
-    <div class="selection-bar" id="selectionBar">
-      <p>Los audios quedan guardados aquí. Por la tarde, selecciona los casetes que quieras y pásalos juntos a Archivos.</p>
-      <div class="selection-row">
-        <button id="selectModeBtn" type="button">☑ Seleccionar casetes</button>
-        <button id="selectAllBtn" type="button" hidden>Seleccionar todos</button>
-      </div>
-      <div class="selection-count" id="selectionCount">0 casetes seleccionados</div>
-      <button class="export-selected" id="exportSelectedBtn" type="button" disabled>⬆ Pasar seleccionados a Archivos</button>
-      <div class="selection-msg" id="selectionMsg" aria-live="polite"></div>
+    <div id="statusRow">
+      <div id="light"></div>
+      <div id="counter">00:00</div>
+      <div id="state">LISTA</div>
     </div>
-    <div id="tapeList"></div>
-  </div>
-</div>
-<section class="view libreta" id="viewLibreta">
-  <div class="libreta-scroll" id="libretaScroll">
-    <h2 style="color:#e8dcc3;font-size:14px;letter-spacing:.3em;margin-bottom:14px">LIBRETA</h2>
-    <div class="diary-head"><div class="badge">🛡️</div><h3>LIBRETA DE POLICÍA</h3>
-      <p>DIARIO PERSONAL · SOLO PARA TI</p></div>
-    <div class="diary-tools">
-      <button id="newEntryBtn">＋ Nueva entrada</button>
-      <button id="copyAllBtn">⧉ Copiar todo el diario</button>
+    <div id="keys">
+      <button class="key" id="rec">● REC</button>
+      <button class="key" id="stop" disabled>■ STOP</button>
+      <button class="key" id="play" disabled>▶ PLAY</button>
     </div>
-    <div class="howto"><b>Por la tarde, con calma</b>
-      En la grabadora entra en CASETES, selecciona los audios que quieras y pulsa «Pasar seleccionados a Archivos». Después podrás trabajarlos desde Apple y pegar aquí el texto si te apetece.</div>
-    <div id="diaryList"></div>
-  </div>
-  <div class="thumbbar"><button class="back-btn" data-back>← MENÚ PRINCIPAL</button></div>
-</section>
+  </section>
+
+  <section id="listWrap">
+    <div id="listHead">
+      <h2>CASETES</h2>
+      <button class="smallBtn" id="selAll">Seleccionar todos</button>
+    </div>
+    <div id="list"></div>
+    <button id="exportBtn">Pasar seleccionados a Archivos</button>
+  </section>
+</div>
+<div id="toast"></div>
+
 <script>
-(function(){
-  "use strict";
-  var recordings = [];
-  var recState = 'idle';
-  var mediaRecorder = null, audioChunks = [], recStream = null;
-  var recStart = 0, timerInt = null, stopSafety = null, finalized = true;
-  var player = new Audio(), playingId = null, playUrl = null;
-  var counterEl = document.getElementById('counter');
-  var statusEl = document.getElementById('status');
-  var recBtn = document.getElementById('recBtn');
-  var stopBtn = document.getElementById('stopBtn');
-  var playBtn = document.getElementById('playBtn');
-  var tapesBtn = document.getElementById('tapesBtn');
-  var doneSheet = document.getElementById('doneSheet');
-  var lastRec = null;
-  var sheet = document.getElementById('sheet');
-  var tapeList = document.getElementById('tapeList');
-  var selectionBar = document.getElementById('selectionBar');
-  var selectModeBtn = document.getElementById('selectModeBtn');
-  var selectAllBtn = document.getElementById('selectAllBtn');
-  var selectionCount = document.getElementById('selectionCount');
-  var exportSelectedBtn = document.getElementById('exportSelectedBtn');
-  var selectionMsg = document.getElementById('selectionMsg');
-  var selectionMode = false;
-  var selectedIds = {};
-  var viewMenu = document.getElementById('viewMenu');
-  var viewGrabadora = document.getElementById('viewGrabadora');
-  var viewLibreta = document.getElementById('viewLibreta');
-  function showView(name){
-    viewMenu.classList.toggle('active', name === 'menu');
-    viewGrabadora.classList.toggle('active', name === 'grabadora');
-    viewLibreta.classList.toggle('active', name === 'libreta');
-    if (name === 'libreta'){ renderDiary(); var sc=document.getElementById('libretaScroll'); if(sc) sc.scrollTop=0; } window.scrollTo(0,0);
-  }
-  document.getElementById('menuGrabadora').onclick = function(){ showView('grabadora'); };
-  document.getElementById('menuLibreta').onclick = function(){ showView('libreta'); };
-  Array.prototype.forEach.call(document.querySelectorAll('[data-back]'), function(b){
-    b.onclick = function(){ sheet.classList.remove('open'); showView('menu'); };
-  });
-  var diaryList = document.getElementById('diaryList');
-  var transcriptNote = document.getElementById('transcriptNote');
-  var isStandalone = !!(window.navigator.standalone ||
-    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
-  var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var canTranscribe = !!SpeechRec && !isStandalone;
-  var recognition = null, transcriptFinal = '', transcriptApplied = 0,
-      pendingTranscriptRecId = null;
-  transcriptNote.textContent =
-    'Pulsa REC, habla y pulsa STOP. El audio queda guardado para pasarlo a Archivos por la tarde.';
-  function applyTranscript(){
-    if (!pendingTranscriptRecId) return;
-    var fresh = transcriptFinal.slice(transcriptApplied).trim();
-    if (!fresh) return;
-    var rec = recordings.filter(function(r){ return r.id === pendingTranscriptRecId; })[0];
-    if (!rec) return;
-    var e = ensureDiaryEntry(rec);
-    e.text = (e.text ? e.text.replace(/\s+$/,'') + ' ' : '') + fresh;
-    e.updatedAt = Date.now(); transcriptApplied = transcriptFinal.length;
-    saveDiary(e);
-    if (viewLibreta.classList.contains('active')) renderDiary();
-  }
-  function startTranscription(){
-    transcriptFinal = ''; transcriptApplied = 0; pendingTranscriptRecId = null;
-    if (!canTranscribe) return;
-    try {
-      recognition = new SpeechRec();
-      recognition.lang = 'es-ES'; recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.onresult = function(ev){
-        for (var i = ev.resultIndex; i < ev.results.length; i++){
-          if (ev.results[i].isFinal)
-            transcriptFinal += ev.results[i][0].transcript + ' ';
-        }
-        applyTranscript();
-      };
-      recognition.onerror = function(){ /* el audio manda: se ignora */ };
-      recognition.onend = function(){ recognition = null; applyTranscript(); };
-      recognition.start();
-    } catch(e){ recognition = null; }
-  }
-  function stopTranscription(){
-    if (recognition){ try { recognition.stop(); } catch(e){} }
-  }
-  var diary = [];
+'use strict';
+const DB='grabadoraNYPDv1', STORE='casetes', WIPE='grabadora-nypd-v1-limpia';
+let db=null, tapes=[], stream=null, recorder=null, chunks=[], startedAt=0, timer=null, recording=false, audio=new Audio(), playingId=null;
 
-  function idb(){ return new Promise(function(res,rej){
-    var r = indexedDB.open('libretaPoliciaDB',3);
-    r.onupgradeneeded = function(){
-      var db = r.result;
-      if (!db.objectStoreNames.contains('audios')) db.createObjectStore('audios');
-      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
-      if (!db.objectStoreNames.contains('diario')) db.createObjectStore('diario');
-    };
-    r.onsuccess = function(){ res(r.result); };
-    r.onerror = function(){ rej(r.error); };
-  });}
-  function idbPut(id,blob){ return idb().then(function(db){ return new Promise(function(res,rej){
-    var tx = db.transaction('audios','readwrite'); tx.objectStore('audios').put(blob,id);
-    tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); }; }); }); }
-  function idbGet(id){ return idb().then(function(db){ return new Promise(function(res,rej){
-    var rq = db.transaction('audios').objectStore('audios').get(id);
-    rq.onsuccess = function(){ res(rq.result); }; rq.onerror = function(){ rej(rq.error); }; }); }); }
-  function idbDel(id){ return idb().then(function(db){ return new Promise(function(res,rej){
-    var tx = db.transaction(['audios','meta'],'readwrite');
-    tx.objectStore('audios').delete(id); tx.objectStore('meta').delete(id);
-    tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); }; }); }); }
-  function idbPutMeta(rec){ return idb().then(function(db){ return new Promise(function(res,rej){
-    var tx = db.transaction('meta','readwrite');
-    tx.objectStore('meta').put({ id:rec.id, createdAt:rec.createdAt,
-      duration:rec.duration, title:rec.title || '' }, rec.id);
-    tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); }; }); }); }
-  function idbAllMeta(){ return idb().then(function(db){ return new Promise(function(res,rej){
-    var rq = db.transaction('meta').objectStore('meta').getAll();
-    rq.onsuccess = function(){ res(rq.result || []); };
-    rq.onerror = function(){ rej(rq.error); }; }); }); }
+const $=id=>document.getElementById(id);
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)}
+function setState(s){$('state').textContent=s}
 
-  function idbPutDiary(e){ return idb().then(function(db){ return new Promise(function(res,rej){
-    var tx = db.transaction('diario','readwrite'); tx.objectStore('diario').put(e, e.id);
-    tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); }; }); }); }
-  function idbDelDiary(id){ return idb().then(function(db){ return new Promise(function(res,rej){
-    var tx = db.transaction('diario','readwrite'); tx.objectStore('diario').delete(id);
-    tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); }; }); }); }
-  function idbAllDiary(){ return idb().then(function(db){ return new Promise(function(res,rej){
-    var rq = db.transaction('diario').objectStore('diario').getAll();
-    rq.onsuccess = function(){ res(rq.result || []); };
-    rq.onerror = function(){ rej(rq.error); }; }); }); }
-  function saveDiary(entry){
-    if (entry) idbPutDiary(entry).catch(function(){});
-    try { localStorage.setItem('libretaDiario_v1', JSON.stringify(diary)); } catch(e){}
-  }
-  function loadDiary(){
-    try { diary = JSON.parse(localStorage.getItem('libretaDiario_v1') || '[]')
-      .filter(function(e){ return e && e.id; }); } catch(e){ diary = []; }
-    idbAllDiary().then(function(entries){
-      var byId = {};
-      diary.forEach(function(e){ byId[e.id] = e; });
-      entries.forEach(function(e){
-        if (!e || !e.id) return;
-        if (!byId[e.id] || (e.updatedAt||0) > (byId[e.id].updatedAt||0)) byId[e.id] = e;
-      });
-      diary = Object.keys(byId).map(function(k){ return byId[k]; });
-      diary.sort(function(a,b){ return b.createdAt - a.createdAt; });
-      saveDiary();
-      if (viewLibreta.classList.contains('active')) renderDiary();
-    }).catch(function(){});
-  }
-  function entryText(e){
-    var head = fmtDate(e.createdAt) + (e.title ? ' — ' + e.title : '');
-    return head + '\n' + (e.text || '').trim();
-  }
-  function allDiaryText(){
-    return diary.slice().sort(function(a,b){ return a.createdAt - b.createdAt; })
-      .map(entryText).join('\n\n');
-  }
-  function copyText(text, btn){
-    var done = function(){
-      if (!btn) return;
-      var old = btn.textContent; btn.textContent = '✓ Copiado';
-      setTimeout(function(){ btn.textContent = old; }, 1600);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text); done(); });
-    } else { fallbackCopy(text); done(); }
-  }
-  function fallbackCopy(text){
-    var ta = document.createElement('textarea');
-    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.focus(); ta.select();
-    try { document.execCommand('copy'); } catch(e){}
-    document.body.removeChild(ta);
-  }
-  function shareText(text, title){
-    if (navigator.share){
-      navigator.share({ title:title || 'Diario', text:text }).catch(function(){});
-    } else copyText(text, null);
-  }
-  function ensureDiaryEntry(rec){
-    var found = diary.filter(function(e){ return e.recId === rec.id; })[0];
-    if (found){
-      if (rec.title && !found.title){ found.title = rec.title; saveDiary(found); }
-      return found;
-    }
-    var e = { id:'d' + Date.now() + Math.floor(Math.random()*1000),
-      createdAt:rec.createdAt, updatedAt:Date.now(),
-      title:rec.title || '', text:'', recId:rec.id };
-    diary.unshift(e); saveDiary(e);
-    return e;
-  }
-  function newDiaryEntry(rec){
-    var now = rec ? rec.createdAt : Date.now();
-    var e = { id:'d' + Date.now() + Math.floor(Math.random()*1000),
-      createdAt:now, updatedAt:Date.now(),
-      title: rec ? (rec.title || '') : '', text:'', recId: rec ? rec.id : null };
-    diary.unshift(e); saveDiary(e);
-    sheet.classList.remove('open');
-    showView('libreta');
-    var ta = diaryList.querySelector('textarea');
-    if (ta) setTimeout(function(){ ta.focus(); }, 80);
-    return e;
-  }
-  function openDiaryForRec(rec){
-    var found = diary.filter(function(e){ return e.recId === rec.id; })[0];
-    sheet.classList.remove('open');
-    if (!found){ newDiaryEntry(rec); return; }
-    if (rec.title && !found.title){ found.title = rec.title; saveDiary(found); }
-    showView('libreta');
-  }
-  function renderDiary(){
-    diaryList.innerHTML = '';
-    if (!diary.length){
-      diaryList.innerHTML = '<div class="empty">LIBRETA EN BLANCO<br>CREA UNA ENTRADA CUANDO QUIERAS</div>';
-      return;
-    }
-    diary.forEach(function(e){
-      var item = document.createElement('div'); item.className = 'diary-entry';
-      var date = document.createElement('div'); date.className = 'd-date';
-      date.textContent = fmtDate(e.createdAt);
-      var title = document.createElement('input'); title.className = 'd-title';
-      title.type = 'text'; title.maxLength = 80; title.placeholder = 'Título…';
-      title.value = e.title || ''; title.autocomplete = 'off';
-      title.setAttribute('aria-label','Título de la entrada');
-      var ta = document.createElement('textarea');
-      ta.placeholder = 'Escribe o pega aquí el texto cuando lo tengas…';
-      ta.value = e.text || '';
-      ta.setAttribute('aria-label','Texto de la entrada');
-      var touch = function(){ e.title = title.value; e.text = ta.value;
-        e.updatedAt = Date.now(); saveDiary(e); };
-      title.addEventListener('input', touch);
-      ta.addEventListener('input', touch);
-      var actions = document.createElement('div'); actions.className = 'd-actions';
-      var copy = document.createElement('button'); copy.textContent = '⧉ Copiar entrada';
-      copy.onclick = function(){ touch(); copyText(entryText(e), copy); };
-      var share = document.createElement('button'); share.textContent = '⬆ Compartir texto';
-      share.onclick = function(){ touch(); shareText(entryText(e), e.title || 'Diario'); };
-      var del = document.createElement('button'); del.className = 'd-del';
-      del.textContent = '✕ Borrar';
-      del.onclick = function(){
-        if (!confirm('¿Borrar esta entrada del diario?')) return;
-        diary = diary.filter(function(x){ return x.id !== e.id; });
-        idbDelDiary(e.id).catch(function(){}); saveDiary(); renderDiary();
-      };
-      actions.appendChild(copy); actions.appendChild(share); actions.appendChild(del);
-      item.appendChild(date); item.appendChild(title);
-      if (e.recId && !(e.text||'').trim()){
-        var help = document.createElement('div'); help.className='entry-help';
-        help.textContent = 'El audio está guardado en CASETES. Por la tarde podrás seleccionarlo y pasarlo a Archivos.';
-        item.appendChild(help);
-      }
-      item.appendChild(ta); item.appendChild(actions);
-      diaryList.appendChild(item);
-    });
-  }
+async function wipeOld(){
+  if(localStorage.getItem(WIPE)) return;
+  try{ if(indexedDB.databases){ const dbs=await indexedDB.databases(); for(const d of dbs){ if(d.name && d.name!==DB) await new Promise(r=>{const q=indexedDB.deleteDatabase(d.name);q.onsuccess=q.onerror=q.onblocked=()=>r()}); } } }catch(e){}
+  await new Promise(r=>{const q=indexedDB.deleteDatabase('libretaPoliciaDB');q.onsuccess=q.onerror=q.onblocked=()=>r()});
+  try{ const keep=localStorage.getItem(WIPE); localStorage.clear(); sessionStorage.clear(); }catch(e){}
+  localStorage.setItem(WIPE,'1');
+}
+function openDB(){return new Promise((res,rej)=>{const q=indexedDB.open(DB,1);q.onupgradeneeded=()=>{q.result.createObjectStore(STORE,{keyPath:'id'})};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function tx(mode,fn){return new Promise((res,rej)=>{const t=db.transaction(STORE,mode),s=t.objectStore(STORE);const r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})}
+async function load(){ tapes=(await tx('readonly',s=>s.getAll()))||[]; tapes.sort((a,b)=>b.ts-a.ts); render(); }
+async function save(t){ await tx('readwrite',s=>s.put(t)); }
+async function remove(id){ await tx('readwrite',s=>s.delete(id)); }
 
-  function updateCounts(){
-    tapesBtn.textContent = 'CASETES · ' + recordings.length;
-  }
-  function saveMeta(){
-    recordings.forEach(function(rec){ idbPutMeta(rec).catch(function(){}); });
-    try { localStorage.setItem('detectiveCasetes_v4', JSON.stringify(recordings)); } catch(e){}
-    updateCounts();
-  }
-  function loadMeta(){
-    try {
-      var raw = JSON.parse(localStorage.getItem('detectiveCasetes_v4') || '[]');
-      recordings = raw.filter(function(r){ return r && r.id; }).map(function(r){
-        return { id:r.id, createdAt:r.createdAt || r.id, duration:r.duration || 0,
-                 title:r.title || '' };
-      });
-    } catch(e){ recordings = []; }
-    updateCounts();
-    idbAllMeta().then(function(metas){
-      var byId = {};
-      recordings.forEach(function(r){ byId[r.id] = r; });
-      metas.forEach(function(m){
-        if (!m || !m.id) return;
-        if (byId[m.id]){ if (m.title) byId[m.id].title = m.title; }
-        else recordings.push({ id:m.id, createdAt:m.createdAt || m.id,
-          duration:m.duration || 0, title:m.title || '' });
-      });
-      recordings.sort(function(a,b){ return b.createdAt - a.createdAt; });
-      saveMeta();
-      if (sheet.classList.contains('open')) renderList();
-    }).catch(function(){});
-  }
-  function fmt(s){ s = Math.max(0, Math.round(s||0));
-    return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
-  function fmtDate(ts){ return new Date(ts).toLocaleString('es-ES',
-    {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
-  function setStatus(t){ statusEl.textContent = t; }
+function ext(type){ return type&&type.includes('mp4')?'m4a':type&&type.includes('ogg')?'ogg':'webm'; }
+function fileOf(t){ const name=(t.title?t.title.replace(/[\\/:*?"<>|]/g,'').trim():'Casete')+' '+new Date(t.ts).toISOString().slice(0,16).replace('T',' ')+'.'+ext(t.type); return new File([t.blob],name,{type:t.type||'audio/webm'}); }
+async function shareFiles(files){
+  if(navigator.canShare && navigator.canShare({files})){ await navigator.share({files,title:'Casetes'}); return true; }
+  for(const f of files){ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); await new Promise(r=>setTimeout(r,350)); }
+  return false;
+}
 
-  function pickMime(){
-    var types = ['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm','audio/ogg'];
-    if (window.MediaRecorder && MediaRecorder.isTypeSupported)
-      for (var i=0;i<types.length;i++) if (MediaRecorder.isTypeSupported(types[i])) return types[i];
-    return '';
+function render(){
+  const list=$('list'); list.innerHTML='';
+  $('play').disabled=!tapes.length||recording;
+  if(!tapes.length){ list.innerHTML='<div id="empty">SIN CASETES EN EVIDENCIA<br>Pulsa REC y habla.</div>'; }
+  for(const t of tapes){
+    const d=new Date(t.ts), el=document.createElement('div'); el.className='tape'+(t.sel?' sel':'');
+    el.innerHTML='<div class="rowTop"><input type="checkbox" class="check" '+(t.sel?'checked':'')+' aria-label="Seleccionar"><div style="flex:1"><div class="date"></div><div class="dur"></div></div></div>'+
+      '<input class="title" placeholder="Escribe el título…" maxlength="80">'+
+      '<div class="actions"><button data-a="play">▶ Escuchar</button><button data-a="share" class="alt">Compartir</button><button data-a="del" class="alt">Borrar</button></div>';
+    el.querySelector('.date').textContent=d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+    el.querySelector('.dur').textContent='Duración '+fmt(t.dur||0);
+    const title=el.querySelector('.title'); title.value=t.title||'';
+    title.addEventListener('change',async()=>{t.title=title.value.trim();await save(t);toast('Título guardado')});
+    el.querySelector('.check').addEventListener('change',e=>{t.sel=e.target.checked;render()});
+    el.querySelector('[data-a=play]').onclick=()=>playTape(t);
+    el.querySelector('[data-a=share]').onclick=async()=>{try{await shareFiles([fileOf(t)])}catch(e){if(e.name!=='AbortError')toast('No se pudo compartir')}};
+    el.querySelector('[data-a=del]').onclick=async()=>{if(confirm('¿Borrar este casete?')){await remove(t.id);tapes=tapes.filter(x=>x.id!==t.id);render();toast('Casete borrado')}};
+    list.appendChild(el);
   }
-  function acquireStream(){
-    if (recStream && recStream.getTracks().some(function(t){ return t.readyState === 'live'; }))
-      return Promise.resolve(recStream);
-    return navigator.mediaDevices.getUserMedia({ audio:true })
-      .then(function(s){ recStream = s; return s; });
-  }
-  function releaseStream(){
-    if (recStream){ try{ recStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
-      recStream = null; }
-  }
-  window.addEventListener('pagehide', releaseStream);
+  const n=tapes.filter(t=>t.sel).length, b=$('exportBtn');
+  b.style.display=n?'block':'none'; b.textContent='Pasar seleccionados a Archivos ('+n+')';
+}
+$('selAll').onclick=()=>{const all=tapes.length&&tapes.every(t=>t.sel);tapes.forEach(t=>t.sel=!all);render()};
+$('exportBtn').onclick=async()=>{const files=tapes.filter(t=>t.sel).map(fileOf);try{await shareFiles(files);toast('Elige «Guardar en Archivos»')}catch(e){if(e.name!=='AbortError')toast('No se pudo pasar')}};
 
-  function startRecording(){
-    if (recState !== 'idle') return;
-    stopPlayback();
-    recState = 'starting'; finalized = false;
-    recBtn.classList.add('down'); setStatus('Arrancando…');
-    acquireStream().then(function(stream){
-      if (recState !== 'starting') return;
-      audioChunks = [];
-      var mime = pickMime();
-      try { mediaRecorder = mime ? new MediaRecorder(stream,{mimeType:mime}) : new MediaRecorder(stream); }
-      catch(e){ mediaRecorder = new MediaRecorder(stream); }
-      mediaRecorder.ondataavailable = function(e){ if (e.data && e.data.size) audioChunks.push(e.data); };
-      mediaRecorder.onstop = finalize;
-      mediaRecorder.onerror = finalize;
-      mediaRecorder.start(250);
-      startTranscription();
-      recState = 'recording'; recStart = Date.now();
-      document.body.classList.add('recording');
-      setStatus('Grabando'); counterEl.textContent = '00:00';
-      clearInterval(timerInt);
-      timerInt = setInterval(function(){
-        counterEl.textContent = fmt((Date.now()-recStart)/1000); }, 250);
-    }).catch(function(){
-      recState = 'idle'; recBtn.classList.remove('down'); setStatus('Sin micrófono');
-      alert('No pude usar el micrófono. Revisa el permiso en Ajustes y prueba otra vez.');
-    });
-  }
-  function stopRecording(){
-    if (recState === 'starting'){
-      stopTranscription();
-      recState = 'idle'; finalized = true;
-      recBtn.classList.remove('down'); setStatus('Lista'); return;
-    }
-    if (recState !== 'recording') return;
-    recState = 'stopping'; setStatus('Guardando…'); clearInterval(timerInt);
-    stopTranscription();
-    stopSafety = setTimeout(finalize, 2500);
-    try {
-      if (mediaRecorder && mediaRecorder.state !== 'inactive'){
-        try{ mediaRecorder.requestData(); }catch(e){}
-        mediaRecorder.stop();
-      } else finalize();
-    } catch(e){ finalize(); }
-  }
-  function finalize(){
-    if (finalized) return;
-    finalized = true;
-    clearTimeout(stopSafety); clearInterval(timerInt);
-    document.body.classList.remove('recording');
-    recBtn.classList.remove('down');
-    var duration = recStart ? (Date.now()-recStart)/1000 : 0;
-    var mime = (mediaRecorder && mediaRecorder.mimeType) || 'audio/mp4';
-    var blob = new Blob(audioChunks, { type:mime });
-    audioChunks = []; mediaRecorder = null; recState = 'idle';
-    if (!blob.size){ setStatus('Sin audio · otra vez'); counterEl.textContent = '00:00'; return; }
-    var id = Date.now();
-    var rec = { id:id, createdAt:id, duration:duration, title:'' };
-    idbPut(id, blob).then(function(){
-      recordings.unshift(rec); saveMeta(); ensureDiaryEntry(rec);
-      pendingTranscriptRecId = rec.id; applyTranscript();
-      lastRec = rec;
-      setStatus(transcriptFinal.trim() ? 'Guardado · texto en la libreta' : 'Guardado');
-      counterEl.textContent = fmt(duration);
-      doneSheet.classList.add('open');
-    }).catch(function(){
-      setStatus('No se pudo guardar');
-      alert('No se pudo guardar el audio en el teléfono.');
-    });
-  }
+function spin(on){$('reelL').classList.toggle('spin',on);$('reelR').classList.toggle('spin',on)}
+async function ensureStream(){
+  if(stream && stream.active) return stream;
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  return stream;
+}
+function pickType(){ for(const t of ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg']) if(window.MediaRecorder&&MediaRecorder.isTypeSupported(t)) return t; return ''; }
 
-  function stopPlayback(){
-    try{ player.pause(); }catch(e){}
-    if (playUrl){ URL.revokeObjectURL(playUrl); playUrl = null; }
-    playingId = null;
-    document.body.classList.remove('playing');
-    playBtn.classList.remove('down');
+$('rec').onclick=async()=>{
+  if(recording) return;
+  try{
+    const s=await ensureStream(); chunks=[];
+    const type=pickType(); recorder=new MediaRecorder(s,type?{mimeType:type}:undefined);
+    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    recorder.onstop=finish;
+    recorder.start(250); recording=true; startedAt=Date.now();
+    $('rec').disabled=true;$('stop').disabled=false;$('play').disabled=true;$('light').classList.add('on');spin(true);setState('GRABANDO');
+    timer=setInterval(()=>$('counter').textContent=fmt((Date.now()-startedAt)/1000),250);
+  }catch(e){ toast('Sin permiso de micrófono'); setState('ERROR'); }
+};
+$('stop').onclick=()=>{
+  if(!recording) return;
+  recording=false; clearInterval(timer);
+  $('stop').disabled=true;$('light').classList.remove('on');spin(false);setState('GUARDANDO');
+  let done=false; const guard=setTimeout(()=>{if(!done){done=true;finish()}},2500);
+  recorder._guard=()=>{done=true;clearTimeout(guard)};
+  try{ recorder.requestData&&recorder.requestData(); recorder.stop(); }catch(e){ if(!done){done=true;clearTimeout(guard);finish()} }
+};
+async function finish(){
+  if(recorder&&recorder._guard)recorder._guard();
+  const dur=Math.max(1,Math.round((Date.now()-startedAt)/1000));
+  const type=(recorder&&recorder.mimeType)||'audio/webm';
+  const blob=new Blob(chunks,{type}); chunks=[]; recorder=null;
+  if(blob.size){
+    const t={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),ts:Date.now(),dur,title:'',type,blob,sel:false};
+    await save(t); tapes.unshift(t);
   }
-  player.addEventListener('ended', function(){
-    stopPlayback(); setStatus('Lista'); counterEl.textContent = '00:00'; });
-  player.addEventListener('timeupdate', function(){
-    counterEl.textContent = fmt(player.currentTime); });
+  $('counter').textContent='00:00';$('rec').disabled=false;setState('GUARDADO · REC PARA OTRA');render();toast('✓ Casete guardado');
+}
+function playTape(t){
+  if(playingId===t.id && !audio.paused){audio.pause();spin(false);setState('PAUSA');return}
+  audio.src=URL.createObjectURL(t.blob); playingId=t.id; audio.play(); spin(true); setState('REPRODUCIENDO');
+  audio.onended=()=>{spin(false);setState('LISTA');playingId=null};
+}
+$('play').onclick=()=>{ if(tapes[0]) playTape(tapes[0]); };
+window.addEventListener('pagehide',()=>{ if(stream) stream.getTracks().forEach(tr=>tr.stop()); });
 
-  function playRec(rec){
-    if (playingId === rec.id){ stopPlayback(); setStatus('Lista'); return; }
-    stopPlayback();
-    idbGet(rec.id).then(function(blob){
-      if (!blob){ alert('Ese casete no tiene audio guardado.'); return; }
-      playUrl = URL.createObjectURL(blob);
-      player.src = playUrl; playingId = rec.id;
-      document.body.classList.add('playing'); playBtn.classList.add('down');
-      setStatus(fmtDate(rec.createdAt));
-      player.play().catch(function(){ stopPlayback(); setStatus('Lista'); });
-    });
-  }
-  function audioFile(rec, blob){
-    var type = blob.type || 'audio/mp4';
-    var ext = (type.indexOf('mp4') >= 0 || type.indexOf('aac') >= 0) ? 'm4a'
-            : type.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
-    var slug = (rec.title || '').toLowerCase().normalize('NFD')
-      .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-')
-      .replace(/^-+|-+$/g,'').slice(0,40);
-    var stamp = new Date(rec.createdAt).toISOString().slice(0,19).replace(/[:T]/g,'-');
-    var name = (slug || 'nota') + '-' + stamp + '-' + String(rec.id).slice(-4) + '.' + ext;
-    return new File([blob], name, { type:type });
-  }
-  function downloadFile(file){
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(file); a.download = file.name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
-  }
-  function shareRec(rec){
-    idbGet(rec.id).then(function(blob){
-      if (!blob){ alert('Ese casete no tiene audio guardado.'); return; }
-      var file = audioFile(rec, blob);
-      if (navigator.canShare && navigator.canShare({ files:[file] })){
-        navigator.share({ files:[file] }).catch(function(){});
-      } else downloadFile(file);
-    });
-  }
-  function selectedRecordings(){
-    return recordings.filter(function(rec){ return !!selectedIds[rec.id]; })
-      .sort(function(a,b){ return a.createdAt - b.createdAt; });
-  }
-  function updateSelectionUI(){
-    var count = selectedRecordings().length;
-    selectionBar.classList.toggle('selecting', selectionMode);
-    selectModeBtn.textContent = selectionMode ? 'Terminar selección' : '☑ Seleccionar casetes';
-    selectAllBtn.hidden = !selectionMode;
-    selectAllBtn.textContent = recordings.length && count === recordings.length
-      ? 'Quitar todos' : 'Seleccionar todos';
-    selectionCount.textContent = count === 1
-      ? '1 casete seleccionado' : count + ' casetes seleccionados';
-    exportSelectedBtn.disabled = !count;
-    exportSelectedBtn.textContent = count
-      ? '⬆ Pasar ' + count + (count === 1 ? ' casete' : ' casetes') + ' a Archivos'
-      : '⬆ Pasar seleccionados a Archivos';
-  }
-  function downloadSelectedOneByOne(files){
-    selectionMsg.textContent = 'Tu iPhone no ha aceptado pasarlos juntos, así que se descargarán uno a uno. Acepta las descargas si te lo pregunta.';
-    files.forEach(function(file, i){
-      setTimeout(function(){ downloadFile(file); }, i * 900);
-    });
-  }
-  function exportSelected(){
-    var recs = selectedRecordings();
-    if (!recs.length) return;
-    exportSelectedBtn.disabled = true;
-    selectionMsg.textContent = 'Preparando ' + recs.length +
-      (recs.length === 1 ? ' audio…' : ' audios…');
-    Promise.all(recs.map(function(rec){
-      return idbGet(rec.id).then(function(blob){
-        return blob ? audioFile(rec, blob) : null;
-      });
-    })).then(function(files){
-      files = files.filter(Boolean);
-      if (!files.length) throw new Error('sin audios');
-      if (navigator.share && navigator.canShare && navigator.canShare({ files:files })){
-        selectionMsg.textContent = 'Elige «Guardar en Archivos» en el menú de Apple.';
-        return navigator.share({ files:files, title:'Casetes de voz' }).then(function(){
-          selectionMsg.textContent = 'Listo. Los audios siguen también guardados aquí.';
-        }, function(err){
-          if (err && err.name === 'AbortError'){
-            selectionMsg.textContent = 'No se ha pasado nada. Tu selección sigue marcada.';
-          } else downloadSelectedOneByOne(files);
-        });
-      }
-      downloadSelectedOneByOne(files);
-    }).catch(function(){
-      selectionMsg.textContent = 'No pude preparar esos audios. Prueba otra vez o compártelos uno a uno.';
-    }).then(updateSelectionUI);
-  }
-  function deleteRec(rec){
-    if (!confirm('¿Borrar el casete del ' + fmtDate(rec.createdAt) + '?')) return;
-    if (playingId === rec.id) stopPlayback();
-    idbDel(rec.id).catch(function(){});
-    recordings = recordings.filter(function(r){ return r.id !== rec.id; });
-    delete selectedIds[rec.id];
-    saveMeta(); renderList();
-  }
-  function renderList(){
-    tapeList.innerHTML = '';
-    updateSelectionUI();
-    if (!recordings.length){
-      tapeList.innerHTML = '<div class="empty">SIN CASETES TODAVÍA<br>PULSA REC Y HABLA</div>';
-      return;
-    }
-    recordings.forEach(function(rec){
-      var item = document.createElement('div');
-      item.className = 'tape-item' + (selectionMode ? ' selecting' : '') +
-        (selectedIds[rec.id] ? ' selected' : '');
-      var info = document.createElement('div'); info.className = 'info';
-      info.innerHTML = '<div class="when"></div><div class="dur"></div>';
-      info.querySelector('.when').textContent = fmtDate(rec.createdAt);
-      info.querySelector('.dur').textContent = 'DURACIÓN ' + fmt(rec.duration);
-      var play = document.createElement('button');
-      play.textContent = '▶'; play.title = 'Escuchar';
-      play.onclick = function(){ playRec(rec); };
-      var label = document.createElement('label'); label.className = 'label-title';
-      var pencil = document.createElement('span'); pencil.className = 'pencil';
-      pencil.textContent = '✎';
-      var titleInput = document.createElement('input');
-      titleInput.type = 'text'; titleInput.maxLength = 80;
-      titleInput.placeholder = 'Escribe el título…';
-      titleInput.value = rec.title || '';
-      titleInput.setAttribute('aria-label','Título del casete');
-      titleInput.autocomplete = 'off';
-      var saveTitle = function(){
-        var v = titleInput.value.trim();
-        if (v === (rec.title || '')) return;
-        rec.title = v; saveMeta(); ensureDiaryEntry(rec);
-      };
-      titleInput.addEventListener('blur', saveTitle);
-      titleInput.addEventListener('keydown', function(e){
-        if (e.key === 'Enter'){ saveTitle(); titleInput.blur(); }
-      });
-      label.appendChild(pencil); label.appendChild(titleInput);
-      var share = document.createElement('button');
-      share.className = 'share-audio';
-      share.textContent = '⬆ Compartir audio';
-      share.onclick = function(){ shareRec(rec); };
-      var del = document.createElement('button');
-      del.className = 'del'; del.textContent = '✕'; del.title = 'Borrar';
-      del.onclick = function(){ deleteRec(rec); };
-      var toDiary = document.createElement('button');
-      toDiary.className = 'to-diary';
-      toDiary.textContent = '📓 Escribir en el diario';
-      toDiary.onclick = function(){ openDiaryForRec(rec); };
-      var selectLabel = document.createElement('label');
-      selectLabel.className = 'tape-select';
-      var checkbox = document.createElement('input');
-      checkbox.type = 'checkbox'; checkbox.checked = !!selectedIds[rec.id];
-      checkbox.setAttribute('aria-label','Seleccionar casete del ' + fmtDate(rec.createdAt));
-      checkbox.onchange = function(){
-        if (checkbox.checked) selectedIds[rec.id] = true;
-        else delete selectedIds[rec.id];
-        selectionMsg.textContent = '';
-        renderList();
-      };
-      var selectText = document.createElement('span');
-      selectText.textContent = checkbox.checked ? 'Seleccionado' : 'Seleccionar este casete';
-      selectLabel.appendChild(checkbox); selectLabel.appendChild(selectText);
-      item.appendChild(selectLabel);
-      item.appendChild(info); item.appendChild(play);
-      item.appendChild(del); item.appendChild(label); item.appendChild(share);
-      item.appendChild(toDiary);
-      tapeList.appendChild(item);
-    });
-  }
-
-  document.getElementById('doneDiaryBtn').onclick = function(){
-    doneSheet.classList.remove('open');
-    if (lastRec) openDiaryForRec(lastRec); else showView('libreta');
-  };
-  document.getElementById('doneTapesBtn').onclick = function(){
-    doneSheet.classList.remove('open');
-    renderList(); sheet.classList.add('open');
-  };
-  document.getElementById('doneAgainBtn').onclick = function(){
-    doneSheet.classList.remove('open'); setStatus('Lista'); counterEl.textContent='00:00';
-  };
-  doneSheet.addEventListener('click', function(e){
-    if (e.target === doneSheet) doneSheet.classList.remove('open'); });
-  recBtn.onclick = startRecording;
-  stopBtn.onclick = function(){
-    if (recState === 'recording' || recState === 'starting') stopRecording();
-    else { stopPlayback(); setStatus('Lista'); counterEl.textContent = '00:00'; }
-  };
-  playBtn.onclick = function(){
-    if (playingId){ stopPlayback(); setStatus('Lista'); return; }
-    if (recordings.length) playRec(recordings[0]); else setStatus('Sin casetes');
-  };
-  selectModeBtn.onclick = function(){
-    selectionMode = !selectionMode;
-    if (!selectionMode){ selectedIds = {}; selectionMsg.textContent = ''; }
-    renderList();
-  };
-  selectAllBtn.onclick = function(){
-    var allSelected = recordings.length &&
-      selectedRecordings().length === recordings.length;
-    selectedIds = {};
-    if (!allSelected) recordings.forEach(function(rec){ selectedIds[rec.id] = true; });
-    selectionMsg.textContent = '';
-    renderList();
-  };
-  exportSelectedBtn.onclick = exportSelected;
-  tapesBtn.onclick = function(){ renderList(); sheet.classList.add('open'); };
-  document.getElementById('closeSheet').onclick = function(){
-    sheet.classList.remove('open'); };
-  sheet.addEventListener('click', function(e){
-    if (e.target === sheet) sheet.classList.remove('open'); });
-
-  document.getElementById('newEntryBtn').onclick = function(){ newDiaryEntry(null); };
-  document.getElementById('copyAllBtn').onclick = function(){
-    if (!diary.length){ alert('El diario está vacío todavía.'); return; }
-    copyText(allDiaryText(), this);
-  };
-
-  loadMeta();
-  loadDiary();
-})();
+(async()=>{ await wipeOld(); db=await openDB(); await load(); })();
 </script>
 </body>
 </html>
