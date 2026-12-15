@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Grabadora</title>
+<title>Grabadora y Libreta</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Grabadora">
+<meta name="apple-mobile-web-app-title" content="Grabadora y Libreta">
 <meta name="theme-color" content="#2b2622">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%232b2622'/%3E%3Crect x='22' y='48' width='136' height='84' rx='10' fill='%23e8dcc3'/%3E%3Ccircle cx='62' cy='90' r='17' fill='%232b2622'/%3E%3Ccircle cx='118' cy='90' r='17' fill='%232b2622'/%3E%3Ccircle cx='62' cy='90' r='6' fill='%23e8dcc3'/%3E%3Ccircle cx='118' cy='90' r='6' fill='%23e8dcc3'/%3E%3Ccircle cx='150' cy='34' r='9' fill='%23c0392b'/%3E%3C/svg%3E">
 <style>
@@ -170,10 +170,30 @@
   .tape-item button.to-diary { width:100%; height:auto; border-radius:10px; padding:13px;
     background:linear-gradient(180deg,#5c7a9e,#41597a); color:#fff; font-size:14px;
     font-weight:800; letter-spacing:.12em; box-shadow:0 4px 0 #2b3c54; }
+  body { flex-direction:column; align-items:center; }
+  .tabs { width:100%; max-width:520px; flex:none; display:flex; gap:0;
+    padding:calc(env(safe-area-inset-top) + 8px) 12px 8px; background:#171310; z-index:20; }
+  .tab { flex:1; border:none; cursor:pointer; padding:15px 6px; font-size:14px;
+    font-weight:800; letter-spacing:.22em; color:#a99e8a; background:#2b2622; }
+  .tab:first-child { border-radius:12px 0 0 12px; }
+  .tab:last-child { border-radius:0 12px 12px 0; }
+  .tab.active { color:#fff; background:linear-gradient(180deg,#7a5c2e,#5c4520);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35); }
+  .tab.active.libreta-tab { background:linear-gradient(180deg,#41597a,#2b3c54); }
+  .view { display:none; width:100%; max-width:520px; flex:1; min-height:0; }
+  .view.active { display:flex; flex-direction:column; }
+  .recorder { height:auto; flex:1; min-height:0; padding-top:10px; }
+  .libreta { overflow:auto; background:linear-gradient(180deg,#2e3a4a,#232c38);
+    padding:18px 18px calc(env(safe-area-inset-bottom) + 18px); }
   .empty { color:#a99e8a; text-align:center; padding:28px 0; letter-spacing:.15em; font-size:13px; line-height:2; }
 </style>
 </head>
 <body>
+<nav class="tabs" aria-label="Apartados">
+  <button class="tab active" id="tabGrabadora">● GRABADORA</button>
+  <button class="tab libreta-tab" id="tabLibreta">📓 LIBRETA</button>
+</nav>
+<section class="view active" id="viewGrabadora">
 <div class="recorder">
   <span class="screw tl"></span><span class="screw tr"></span>
   <span class="screw bl"></span><span class="screw br"></span>
@@ -201,19 +221,18 @@
   </div>
   <div class="bottom-row">
     <button class="tapes-btn" id="tapesBtn">CASETES · 0</button>
-    <button class="tapes-btn" id="diaryBtn">📓 DIARIO</button>
     <button class="share-last" id="shareLastBtn" hidden>⬆ Compartir audio</button>
   </div>
 </div>
+</section>
 <div class="sheet" id="sheet">
   <div class="panel">
     <h2>CASETES <button id="closeSheet" aria-label="Cerrar">✕</button></h2>
     <div id="tapeList"></div>
   </div>
 </div>
-<div class="sheet" id="diarySheet">
-  <div class="panel diary-panel">
-    <h2>DIARIO <button id="closeDiary" aria-label="Cerrar">✕</button></h2>
+<section class="view libreta" id="viewLibreta">
+    <h2 style="color:#e8dcc3;font-size:14px;letter-spacing:.3em;margin-bottom:14px">LIBRETA</h2>
     <div class="diary-head"><div class="badge">🛡️</div><h3>LIBRETA DE POLICÍA</h3>
       <p>DIARIO PERSONAL · SOLO PARA TI</p></div>
     <div class="diary-tools">
@@ -222,8 +241,7 @@
       <button id="shareAllBtn">⬆ Compartir texto</button>
     </div>
     <div id="diaryList"></div>
-  </div>
-</div>
+</section>
 <script>
 (function(){
   "use strict";
@@ -241,8 +259,20 @@
   var shareLastBtn = document.getElementById('shareLastBtn');
   var sheet = document.getElementById('sheet');
   var tapeList = document.getElementById('tapeList');
-  var diaryBtn = document.getElementById('diaryBtn');
-  var diarySheet = document.getElementById('diarySheet');
+  var viewGrabadora = document.getElementById('viewGrabadora');
+  var viewLibreta = document.getElementById('viewLibreta');
+  var tabGrabadora = document.getElementById('tabGrabadora');
+  var tabLibreta = document.getElementById('tabLibreta');
+  function showView(name){
+    var libreta = name === 'libreta';
+    viewGrabadora.classList.toggle('active', !libreta);
+    viewLibreta.classList.toggle('active', libreta);
+    tabGrabadora.classList.toggle('active', !libreta);
+    tabLibreta.classList.toggle('active', libreta);
+    if (libreta) renderDiary();
+  }
+  tabGrabadora.onclick = function(){ showView('grabadora'); };
+  tabLibreta.onclick = function(){ showView('libreta'); };
   var diaryList = document.getElementById('diaryList');
   var diary = [];
 
@@ -304,7 +334,7 @@
       diary = Object.keys(byId).map(function(k){ return byId[k]; });
       diary.sort(function(a,b){ return b.createdAt - a.createdAt; });
       saveDiary();
-      if (diarySheet.classList.contains('open')) renderDiary();
+      if (viewLibreta.classList.contains('active')) renderDiary();
     }).catch(function(){});
   }
   function entryText(e){
@@ -344,7 +374,7 @@
       title: rec ? (rec.title || '') : '', text:'', recId: rec ? rec.id : null };
     diary.unshift(e); saveDiary(e);
     sheet.classList.remove('open');
-    renderDiary(); diarySheet.classList.add('open');
+    showView('libreta');
     var ta = diaryList.querySelector('textarea');
     if (ta) setTimeout(function(){ ta.focus(); }, 80);
     return e;
@@ -354,7 +384,7 @@
     sheet.classList.remove('open');
     if (!found){ newDiaryEntry(rec); return; }
     if (rec.title && !found.title){ found.title = rec.title; saveDiary(found); }
-    renderDiary(); diarySheet.classList.add('open');
+    showView('libreta');
   }
   function renderDiary(){
     diaryList.innerHTML = '';
@@ -637,11 +667,6 @@
   sheet.addEventListener('click', function(e){
     if (e.target === sheet) sheet.classList.remove('open'); });
 
-  diaryBtn.onclick = function(){ renderDiary(); diarySheet.classList.add('open'); };
-  document.getElementById('closeDiary').onclick = function(){
-    diarySheet.classList.remove('open'); };
-  diarySheet.addEventListener('click', function(e){
-    if (e.target === diarySheet) diarySheet.classList.remove('open'); });
   document.getElementById('newEntryBtn').onclick = function(){ newDiaryEntry(null); };
   document.getElementById('copyAllBtn').onclick = function(){
     if (!diary.length){ alert('El diario está vacío todavía.'); return; }
