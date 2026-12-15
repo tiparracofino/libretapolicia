@@ -6,6 +6,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Libreta">
+    <meta name="theme-color" content="#1a1512">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%233e2723'/%3E%3Crect x='24' y='48' width='132' height='84' rx='12' fill='%23cfd0d1'/%3E%3Crect x='38' y='62' width='104' height='34' rx='6' fill='%23f4e8d1'/%3E%3Ccircle cx='62' cy='112' r='13' fill='%23222'/%3E%3Ccircle cx='118' cy='112' r='13' fill='%23222'/%3E%3Ccircle cx='146' cy='34' r='12' fill='%23ef4444'/%3E%3C/svg%3E">
     
     <title>Libreta de Policía</title>
 
@@ -214,6 +216,15 @@
 
         /* Ocultamos el audio tag en el HTML porque lo controlamos con JS */
         .cassette-audio-tag { display: none; }
+    
+        .big-rec{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f87171,#b91c1c 65%,#7f1d1d);border:4px solid #d6d3d1;color:#fff;font-weight:900;letter-spacing:2px;box-shadow:0 8px 20px rgba(0,0,0,.6),inset 0 2px 6px rgba(255,255,255,.5)}
+        .big-rec:active{transform:scale(.96)} .big-rec.recording{animation:pulseRecord 1s infinite}
+        .rec-bar{background:linear-gradient(#292524,#1c1917);border-top:2px solid #44403c}
+        .live-transcript{background:#fdfbf7;color:#292524;border-radius:8px;min-height:54px;max-height:110px;overflow:auto}
+        .cassette-card{background:#292524;border:1px solid #57534e;border-radius:14px;padding:10px}
+        .transcript-box{width:100%;background:#fdfbf7;color:#1e293b;border-radius:8px;padding:10px;line-height:1.45;font-size:16px;min-height:84px;-webkit-user-select:text;user-select:text}
+        .ev-btn{background:#44403c;color:#f5f5f4;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:700}
+        .ev-btn:active{background:#78716c}
     </style>
 </head>
 <body class="h-[100dvh] w-screen flex items-center justify-center sm:p-6 text-slate-800">
@@ -257,6 +268,16 @@
             <div class="page-curl" id="nextPageBtn" title="Página Siguiente"></div>
         </div>
         
+        <div class="rec-bar relative z-10 mx-3 mt-3 rounded-xl px-3 py-3">
+            <div class="flex items-center gap-3">
+                <button id="bigRecBtn" class="big-rec shrink-0" title="Grabar diario">REC</button>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 text-stone-200 typewriter-font"><span id="recTimer">00:00</span><span id="recStatus" class="text-xs tracking-widest text-stone-400">PULSA REC Y HABLA</span></div>
+                    <div id="liveTranscript" class="live-transcript typewriter-font text-sm p-2 mt-2">La transcripción aparecerá aquí. Si tu iPhone no la permite, el casete se guarda igual.</div>
+                </div>
+            </div>
+            <p class="text-stone-500 text-[11px] mt-2">Para pantalla de inicio: Compartir → Añadir a pantalla de inicio.</p>
+        </div>
         <div class="flex justify-between items-center mt-3 mb-4 relative z-10 px-5">
             <button id="prevPageBtn" class="text-stone-400 p-2 disabled:opacity-30 flex items-center gap-1 text-sm font-bold tracking-wider">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg> VOLVER
@@ -318,9 +339,7 @@
                 const savedNotes = localStorage.getItem('detectiveNotesOnly');
                 if (savedNotes) notesData = JSON.parse(savedNotes);
                 
-                const savedRecordings = localStorage.getItem('detectiveAudios_v3');
-                if (savedRecordings) recordingsData = JSON.parse(savedRecordings);
-                
+
                 const savedPage = localStorage.getItem('detectiveCurrentPage');
                 if (savedPage) currentPage = parseInt(savedPage);
                 
@@ -328,6 +347,7 @@
             } catch (e) { console.error("Error", e); }
             
             loadPage(currentPage);
+            migrateOld();
         }
 
         function loadPage(pageNum) {
@@ -387,174 +407,151 @@
             mainApp.classList.remove('hidden');
         });
 
-        // --- GRABACIÓN ---
-        let mediaRecorder;
-        let audioChunks = [];
-        let isRecording = false;
+        // --- GRABACIÓN, TRANSCRIPCIÓN E INDEXEDDB ---
+        let mediaRecorder, audioChunks = [], isRecording = false, recStream = null;
+        let recStart = 0, recTimerInt = null, recognition = null, finalTranscript = '', interimTranscript = '';
+        const bigRecBtn = document.getElementById('bigRecBtn');
+        const recTimer = document.getElementById('recTimer');
+        const recStatus = document.getElementById('recStatus');
+        const liveTranscript = document.getElementById('liveTranscript');
 
-        recordBtn.addEventListener('click', async () => {
-            if (isRecording) {
-                mediaRecorder.stop();
-                isRecording = false;
-                recordIndicator.classList.add('hidden');
-                recordBtn.style.color = '#a8a29e';
-                
-                setTimeout(() => { goToArchiveBtn.click(); }, 500);
-
-            } else {
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    
-                    let options = {};
-                    if (MediaRecorder.isTypeSupported('audio/mp4')) {
-                        options = { mimeType: 'audio/mp4' };
-                    } else if (MediaRecorder.isTypeSupported('audio/webm')) {
-                        options = { mimeType: 'audio/webm' };
-                    }
-
-                    mediaRecorder = new MediaRecorder(stream, options);
-                    audioChunks = [];
-
-                    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-                    
-                    mediaRecorder.onstop = () => {
-                        const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/mp4' });
-                        
-                        const reader = new FileReader();
-                        reader.readAsDataURL(audioBlob);
-                        reader.onloadend = () => {
-                            const base64Audio = reader.result;
-                            
-                            const now = new Date();
-                            const handwrittenDate = `Pag. ${currentPage} - ${now.getDate()}/${now.getMonth()+1}`;
-
-                            const newRecord = {
-                                id: Date.now(),
-                                labelText: handwrittenDate,
-                                audioBase64: base64Audio
-                            };
-
-                            recordingsData.unshift(newRecord); 
-                            
-                            try {
-                                localStorage.setItem('detectiveAudios_v3', JSON.stringify(recordingsData));
-                            } catch(e) {
-                                alert("Memoria llena. Intenta borrar audios antiguos.");
-                                recordingsData.shift(); 
-                            }
-                            if(!archiveApp.classList.contains('hidden')) {
-                                renderCassettes();
-                            }
-                        }
-                        stream.getTracks().forEach(track => track.stop());
-                    };
-
-                    mediaRecorder.start();
-                    isRecording = true;
-                    recordIndicator.classList.remove('hidden');
-                    recordBtn.style.color = '#ef4444'; 
-                } catch (err) {
-                    alert("Se necesita acceso al micrófono.\n1. Guarda la web en 'Pantalla de Inicio'.\n2. O ve a Ajustes > Safari > Micrófono > Permitir.");
+        function idb() { return new Promise((res, rej) => { const r = indexedDB.open('libretaPoliciaDB', 1); r.onupgradeneeded = () => r.result.createObjectStore('audios'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+        async function idbPut(id, blob) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('audios','readwrite'); tx.objectStore('audios').put(blob, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+        async function idbGet(id) { const db = await idb(); return new Promise((res, rej) => { const rq = db.transaction('audios').objectStore('audios').get(id); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); }
+        async function idbDel(id) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('audios','readwrite'); tx.objectStore('audios').delete(id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+        function saveMeta() { try { localStorage.setItem('detectiveCasetes_v4', JSON.stringify(recordingsData.map(({audioBase64, ...r}) => r))); } catch(e) { alert('No se pudo guardar la nota. Exporta el texto cuanto antes.'); } }
+        async function migrateOld() {
+            try {
+                const v4 = localStorage.getItem('detectiveCasetes_v4');
+                if (v4) { recordingsData = JSON.parse(v4); return; }
+                const old = JSON.parse(localStorage.getItem('detectiveAudios_v3') || '[]');
+                recordingsData = [];
+                for (const rec of old) {
+                    const item = { id: rec.id, labelText: rec.labelText || 'Casete', createdAt: rec.id, duration: 0, transcript: rec.transcript || '', page: null };
+                    if (rec.audioBase64) { try { const blob = await (await fetch(rec.audioBase64)).blob(); await idbPut(rec.id, blob); } catch(e) { item.audioBase64 = rec.audioBase64; } }
+                    recordingsData.push(item);
                 }
-            }
-        });
+                saveMeta();
+            } catch(e) { console.error(e); }
+        }
+        function fmtDur(s) { s = Math.max(0, Math.round(s||0)); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+        function fmtDate(ts) { return new Date(ts).toLocaleString('es-ES', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+        function diaryText(rec) { return fmtDate(rec.createdAt) + String.fromCharCode(10,10) + (rec.transcript || '(Sin transcripción. Audio guardado en el casete.)') + String.fromCharCode(10); }
 
-        // --- RENDERIZADO DEL CASETE (CON REPRODUCCIÓN TÁCTIL) ---
-        function renderCassettes() {
+        function startRecognition() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            finalTranscript = ''; interimTranscript = '';
+            if (!SR) { liveTranscript.textContent = 'Este navegador no ofrece transcripción. El audio se guardará y podrás descargarlo o compartirlo.'; return; }
+            try {
+                recognition = new SR(); recognition.lang = 'es-ES'; recognition.continuous = true; recognition.interimResults = true;
+                recognition.onresult = e => { interimTranscript = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const txt = e.results[i][0].transcript; if (e.results[i].isFinal) finalTranscript += txt + ' '; else interimTranscript += txt; } liveTranscript.textContent = (finalTranscript + interimTranscript).trim() || 'Escuchando…'; };
+                recognition.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') liveTranscript.textContent = 'La transcripción falló (' + e.error + '). El audio se guarda igual.'; };
+                recognition.onend = () => { if (isRecording) { try { recognition.start(); } catch(e) {} } };
+                recognition.start();
+            } catch(e) { liveTranscript.textContent = 'No se pudo iniciar la transcripción. El audio se guarda igual.'; }
+        }
+        function stopRecognition() { if (recognition) { try { recognition.onend = null; recognition.stop(); } catch(e) {} recognition = null; } }
+
+        async function toggleRecording() {
+            if (isRecording) { isRecording = false; stopRecognition(); clearInterval(recTimerInt); mediaRecorder.stop(); return; }
+            try {
+                recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const types = ['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm','audio/ogg'];
+                const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+                mediaRecorder = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
+                audioChunks = [];
+                mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+                mediaRecorder.onstop = async () => {
+                    const duration = (Date.now() - recStart) / 1000;
+                    const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/mp4' });
+                    const now = new Date(); const id = Date.now();
+                    const rec = { id, labelText: 'Pág. ' + currentPage + ' - ' + now.getDate() + '/' + (now.getMonth()+1), createdAt: id, duration, transcript: (finalTranscript + interimTranscript).trim(), page: currentPage };
+                    try { await idbPut(id, blob); } catch(e) { alert('No se pudo guardar el audio en el teléfono.'); }
+                    recordingsData.unshift(rec); saveMeta();
+                    recordIndicator.classList.add('hidden'); recordBtn.style.color = '#a8a29e';
+                    bigRecBtn.classList.remove('recording'); bigRecBtn.textContent = 'REC'; recStatus.textContent = 'CASETE GUARDADO';
+                    recStream.getTracks().forEach(t => t.stop());
+                    setTimeout(() => goToArchiveBtn.click(), 600);
+                };
+                mediaRecorder.start(1000); isRecording = true; recStart = Date.now();
+                recordIndicator.classList.remove('hidden'); recordBtn.style.color = '#ef4444';
+                bigRecBtn.classList.add('recording'); bigRecBtn.textContent = 'STOP'; recStatus.textContent = 'GRABANDO EVIDENCIA';
+                liveTranscript.textContent = 'Escuchando…';
+                recTimer.textContent = '00:00';
+                recTimerInt = setInterval(() => recTimer.textContent = fmtDur((Date.now()-recStart)/1000), 250);
+                startRecognition();
+            } catch (err) { alert('Se necesita acceso al micrófono. Guarda la web en Pantalla de Inicio o ve a Ajustes, Safari, Micrófono, Permitir.'); }
+        }
+        recordBtn.addEventListener('click', toggleRecording);
+        bigRecBtn.addEventListener('click', toggleRecording);
+
+        async function shareText(rec) {
+            const text = diaryText(rec);
+            if (navigator.share) { try { await navigator.share({ title: 'Diario ' + fmtDate(rec.createdAt), text }); return; } catch(e) { if (e.name === 'AbortError') return; } }
+            try { await navigator.clipboard.writeText(text); alert('Texto copiado. Pégalo en tu diario de Pages.'); } catch(e) { prompt('Copia el texto para Pages:', text); }
+        }
+        function downloadText(rec) {
+            const blob = new Blob([diaryText(rec)], { type: 'text/plain;charset=utf-8' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = 'diario-' + new Date(rec.createdAt).toISOString().slice(0,16).replace(/[:T]/g,'-') + '.txt'; a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        }
+        async function downloadAudio(rec) {
+            const blob = rec.audioBase64 ? await (await fetch(rec.audioBase64)).blob() : await idbGet(rec.id);
+            if (!blob) { alert('Audio no encontrado.'); return; }
+            const ext = blob.type.includes('webm') ? 'webm' : blob.type.includes('ogg') ? 'ogg' : 'm4a';
+            const file = new File([blob], 'casete-' + rec.id + '.' + ext, { type: blob.type });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Casete' }); return; } catch(e) { if (e.name === 'AbortError') return; } }
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        }
+
+        // --- RENDERIZADO DE CASETES ---
+        async function renderCassettes() {
             cassetteList.innerHTML = '';
-            
-            if (recordingsData.length === 0) {
-                cassetteList.innerHTML = '<p class="text-stone-500 text-center mt-10 typewriter-font text-lg">SIN GRABACIONES.</p>';
-                return;
-            }
-
-            recordingsData.forEach(rec => {
-                const cassetteHTML = document.createElement('div');
-                cassetteHTML.className = 'cassette-tape mb-4';
-                cassetteHTML.id = `cassette-${rec.id}`;
-                
-                cassetteHTML.innerHTML = `
-                    <div class="cassette-screw screw-tl"></div>
-                    <div class="cassette-screw screw-tr"></div>
-                    
-                    <div class="cassette-label">
-                        <div class="w-full text-center handwritten-text handwritten-font">
-                            ${rec.labelText}
-                        </div>
+            if (recordingsData.length === 0) { cassetteList.innerHTML = '<p class="text-stone-500 text-center mt-10 typewriter-font text-lg">SIN GRABACIONES.</p>'; return; }
+            for (const rec of recordingsData) {
+                const card = document.createElement('div'); card.className = 'cassette-card';
+                let src = rec.audioBase64 || '';
+                if (!src) { try { const blob = await idbGet(rec.id); if (blob) src = URL.createObjectURL(blob); } catch(e) {} }
+                card.innerHTML = `
+                    <div class="cassette-tape mb-3" id="cassette-${rec.id}">
+                        <div class="cassette-screw screw-tl"></div><div class="cassette-screw screw-tr"></div>
+                        <div class="cassette-label"><div class="w-full text-center handwritten-text handwritten-font">${rec.labelText || 'Casete'}</div></div>
+                        <div class="cassette-window"><div class="cassette-wheel"><div class="cassette-wheel-inner"></div></div><div class="cassette-wheel"><div class="cassette-wheel-inner"></div></div></div>
+                        <div class="cassette-bottom"></div><div class="cassette-screw screw-bl"></div><div class="cassette-screw screw-br"></div>
+                        <audio class="cassette-audio-tag" src="${src}"></audio>
                     </div>
-                    
-                    <div class="cassette-window">
-                        <div class="cassette-wheel">
-                            <div class="cassette-wheel-inner"></div>
-                        </div>
-                        <div class="cassette-wheel">
-                            <div class="cassette-wheel-inner"></div>
-                        </div>
-                    </div>
-
-                    <div class="cassette-bottom"></div>
-                    
-                    <div class="cassette-screw screw-bl"></div>
-                    <div class="cassette-screw screw-br"></div>
-                    
-                    <!-- Elemento de audio oculto, sin controles nativos -->
-                    <audio class="cassette-audio-tag" src="${rec.audioBase64}"></audio>
-
-                    <button class="absolute bottom-1 right-2 text-[#444] hover:text-red-500 z-30 delete-btn p-1" data-id="${rec.id}">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                    </button>
-                `;
-
-                const audioEl = cassetteHTML.querySelector('.cassette-audio-tag');
-                const delBtn = cassetteHTML.querySelector('.delete-btn');
-                
-                // --- LÓGICA DE REPRODUCCIÓN AL TOCAR EL CASETE ---
-                cassetteHTML.addEventListener('click', (e) => {
-                    // Evitar que se reproduzca si tocamos el botón de borrar
-                    if (e.target.closest('.delete-btn')) return;
-
+                    <p class="text-stone-300 typewriter-font text-sm mb-2">${fmtDate(rec.createdAt)} · ${fmtDur(rec.duration)} · toca el casete para escuchar</p>
+                    <textarea class="transcript-box typewriter-font" placeholder="Sin transcripción. Puedes escribirla aquí."></textarea>
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        <button class="ev-btn share-btn">Compartir a Pages</button>
+                        <button class="ev-btn txt-btn">Descargar .txt</button>
+                        <button class="ev-btn audio-btn">Audio</button>
+                        <button class="ev-btn del-btn">Borrar</button>
+                    </div>`;
+                const tape = card.querySelector('.cassette-tape'), audioEl = card.querySelector('audio'), box = card.querySelector('.transcript-box');
+                box.value = rec.transcript || '';
+                box.addEventListener('input', () => { rec.transcript = box.value; saveMeta(); });
+                tape.addEventListener('click', () => {
+                    if (!src) { alert('Audio no encontrado en este teléfono.'); return; }
                     if (audioEl.paused) {
-                        // 1. Pausar cualquier otro casete que esté sonando
-                        document.querySelectorAll('.cassette-audio-tag').forEach(otherAudio => {
-                            if (otherAudio !== audioEl && !otherAudio.paused) {
-                                otherAudio.pause();
-                                otherAudio.currentTime = 0;
-                                otherAudio.closest('.cassette-tape').classList.remove('is-playing');
-                            }
-                        });
-
-                        // 2. Reproducir este
-                        audioEl.play().then(() => {
-                            cassetteHTML.classList.add('is-playing');
-                        }).catch(err => {
-                            console.error("Error al reproducir:", err);
-                            alert("No se pudo reproducir. Asegúrate de no tener el móvil en silencio y de tener volumen.");
-                        });
-                    } else {
-                        // 3. Si ya estaba sonando, lo pausamos
-                        audioEl.pause();
-                        cassetteHTML.classList.remove('is-playing');
-                    }
+                        document.querySelectorAll('.cassette-audio-tag').forEach(o => { if (o !== audioEl && !o.paused) { o.pause(); o.currentTime = 0; o.closest('.cassette-tape').classList.remove('is-playing'); } });
+                        audioEl.play().then(() => tape.classList.add('is-playing')).catch(() => alert('No se pudo reproducir. Revisa volumen y silencio.'));
+                    } else { audioEl.pause(); tape.classList.remove('is-playing'); }
                 });
-
-                // Cuando el audio termina, quitamos la animación
-                audioEl.addEventListener('ended', () => {
-                    cassetteHTML.classList.remove('is-playing');
-                    audioEl.currentTime = 0; // Reiniciar
+                audioEl.addEventListener('ended', () => { tape.classList.remove('is-playing'); audioEl.currentTime = 0; });
+                card.querySelector('.share-btn').addEventListener('click', () => shareText(rec));
+                card.querySelector('.txt-btn').addEventListener('click', () => downloadText(rec));
+                card.querySelector('.audio-btn').addEventListener('click', () => downloadAudio(rec));
+                card.querySelector('.del-btn').addEventListener('click', async () => {
+                    if (!confirm('¿Tirar casete a la basura?')) return;
+                    recordingsData = recordingsData.filter(r => r.id !== rec.id); saveMeta();
+                    try { await idbDel(rec.id); } catch(e) {}
+                    renderCassettes();
                 });
-
-                // Lógica de borrado
-                delBtn.addEventListener('click', (e) => {
-                    e.preventDefault(); e.stopPropagation();
-                    if(confirm("¿Tirar casete a la basura?")) {
-                        recordingsData = recordingsData.filter(r => r.id !== rec.id);
-                        localStorage.setItem('detectiveAudios_v3', JSON.stringify(recordingsData));
-                        renderCassettes();
-                    }
-                });
-
-                cassetteList.appendChild(cassetteHTML);
-            });
+                cassetteList.appendChild(card);
+            }
         }
 
         // --- UTILIDADES ---
