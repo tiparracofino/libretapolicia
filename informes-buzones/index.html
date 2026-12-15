@@ -1,0 +1,74 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Informes">
+<title>Informes de buzones · 1974</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Courier New",monospace;background:#243447;color:#222}
+header{background:#16283d;color:#e8d9a8;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;text-align:center;border-bottom:4px double #c9a84c}
+header h1{margin:0;font-size:20px;letter-spacing:2px}header p{margin:4px 0 0;font-size:12px}
+main{padding:16px 14px calc(90px + env(safe-area-inset-bottom));max-width:720px;margin:auto}
+.btn{display:block;width:100%;padding:15px;margin:10px 0;border:2px solid #16283d;background:#c9a84c;color:#16283d;font:700 16px "Courier New";border-radius:4px}
+.btn.alt{background:#f4ecd8}.btn.danger{background:#8b2e2e;color:#fff;border-color:#5c1d1d}
+.drawer{background:linear-gradient(#5a4632,#3e2f21);border:6px solid #2b2016;border-radius:6px;padding:12px;box-shadow:inset 0 0 30px #0008}
+.folder{background:linear-gradient(90deg,#d8bd7a,#e9d49a);border:1px solid #a8894a;border-radius:3px 12px 3px 3px;padding:14px;margin:10px 0;box-shadow:0 3px 5px #0007;cursor:pointer}
+.folder b{font-size:16px}.folder span{display:block;font-size:13px;margin-top:4px}
+.tab{display:inline-block;background:#b33;color:#fff;padding:2px 8px;font-size:11px;letter-spacing:1px;transform:rotate(-2deg)}
+.sheet{position:relative;background:repeating-linear-gradient(#f7f0dc,#f7f0dc 27px,#e7ddc2 28px);padding:22px 18px;border:1px solid #cbbd96;box-shadow:0 6px 18px #0009}
+.stamp{position:absolute;top:14px;right:12px;color:#a33;border:3px double #a33;padding:3px 8px;transform:rotate(6deg);font-weight:700;font-size:12px}
+label{display:block;font-weight:700;margin:16px 0 5px;font-size:13px;letter-spacing:1px}
+input,textarea{width:100%;font:16px "Courier New";background:#fffdf4aa;border:0;border-bottom:2px solid #8a7a55;padding:9px}
+textarea{min-height:82px;resize:vertical}
+.photos{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px}
+.photo{position:relative;background:#fff;padding:7px 7px 22px;box-shadow:0 4px 8px #0006;transform:rotate(-2deg);width:46%}
+.photo:nth-child(even){transform:rotate(2deg)}
+.photo img{width:100%;display:block}.photo button{position:absolute;right:3px;bottom:2px;border:0;background:#8b2e2e;color:#fff}
+.clip{position:absolute;top:-22px;left:18px;width:18px;height:48px;border:4px solid #9aa3ab;border-radius:12px;transform:rotate(12deg);box-shadow:1px 1px 2px #0006}
+.hidden{display:none}.empty{color:#e8d9a8;text-align:center;padding:24px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16283d;color:#fff;padding:11px 16px;border-radius:20px;display:none;z-index:9}
+</style></head><body>
+<header><h1>UNIDAD DE BUZONES</h1><p>Archivo de informes · Madrid · 1974</p></header>
+<main>
+<section id="home"><button class="btn" onclick="newReport()">＋ NUEVO INFORME</button><div class="drawer" id="list"></div></section>
+<section id="edit" class="hidden"><div class="sheet"><div class="stamp">INFORME</div>
+<h2 style="margin:0">FOLIO DE INCIDENCIA</h2><p id="num"></p>
+<label>FECHA</label><input id="fecha" type="date">
+<label>BLOQUE / DIRECCIÓN</label><input id="direccion" placeholder="Calle, número, portal…">
+<label>PROBLEMA</label><textarea id="problema" placeholder="Qué ha pasado…"></textarea>
+<label>CÓMO ESTÁN PUESTOS LOS BUZONES</label><textarea id="puestos" placeholder="Orden, nombres, alturas, accesos…"></textarea>
+<label>OBSERVACIONES</label><textarea id="observaciones"></textarea>
+<label>QUÉ PIDO AL JEFE</label><textarea id="peticion" placeholder="Qué necesito que se haga…"></textarea>
+<label>FOTOS DEL CASO</label>
+<input id="file" type="file" accept="image/*" multiple>
+<div class="photos" id="photos"></div>
+</div>
+<button class="btn" onclick="save()">GUARDAR INFORME</button>
+<button class="btn alt" onclick="shareText()">COMPARTIR / COPIAR TEXTO</button>
+<button class="btn alt" onclick="sharePhotos()">COMPARTIR CON FOTOS</button>
+<button class="btn danger" onclick="removeReport()">BORRAR INFORME</button>
+<button class="btn alt" onclick="showHome()">← ARCHIVADOR</button></section>
+</main><div id="toast"></div>
+<script>
+let reports=[],cur=null;
+const $=id=>document.getElementById(id);
+function db(){return new Promise((res,rej)=>{let r=indexedDB.open('informes-buzones',1);r.onupgradeneeded=()=>r.result.createObjectStore('r',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function load(){try{let d=await db();reports=await new Promise(res=>{let q=d.transaction('r').objectStore('r').getAll();q.onsuccess=()=>res(q.result||[])});}catch(e){reports=JSON.parse(localStorage.getItem('informes')||'[]')}render()}
+async function persist(){try{let d=await db(),t=d.transaction('r','readwrite'),s=t.objectStore('r');s.clear();reports.forEach(r=>s.put(r))}catch(e){}localStorage.setItem('informes',JSON.stringify(reports))}
+function render(){$('list').innerHTML=reports.length?reports.slice().sort((a,b)=>b.id-a.id).map(r=>`<div class="folder" onclick="openReport(${r.id})"><span class="tab">EXPEDIENTE ${r.id%10000}</span><b>${esc(r.direccion||'Sin dirección')}</b><span>${esc(r.fecha||'')} · ${esc((r.problema||'').slice(0,70))}</span><span>📎 ${r.photos.length} foto(s)</span></div>`).join(''):'<div class="empty">Archivador vacío.<br>Crea tu primer informe.</div>'}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showHome(){$('edit').classList.add('hidden');$('home').classList.remove('hidden');render();scrollTo(0,0)}
+function newReport(){cur={id:Date.now(),fecha:new Date().toISOString().slice(0,10),direccion:'',problema:'',puestos:'',observaciones:'',peticion:'',photos:[]};fill()}
+function openReport(id){cur=JSON.parse(JSON.stringify(reports.find(r=>r.id===id)));fill()}
+function fill(){$('home').classList.add('hidden');$('edit').classList.remove('hidden');$('num').textContent='Expediente nº '+(cur.id%10000);['fecha','direccion','problema','puestos','observaciones','peticion'].forEach(k=>$(k).value=cur[k]||'');drawPhotos();scrollTo(0,0)}
+function collect(){['fecha','direccion','problema','puestos','observaciones','peticion'].forEach(k=>cur[k]=$(k).value)}
+async function save(){collect();let i=reports.findIndex(r=>r.id===cur.id);if(i>=0)reports[i]=cur;else reports.push(cur);await persist();toast('Informe guardado en el archivador');showHome()}
+async function removeReport(){if(!confirm('¿Borrar este informe?'))return;reports=reports.filter(r=>r.id!==cur.id);await persist();toast('Informe borrado');showHome()}
+function drawPhotos(){$('photos').innerHTML=cur.photos.map((p,i)=>`<div class="photo"><div class="clip"></div><img src="${p}"><button onclick="delPhoto(${i})">✕</button></div>`).join('')}
+function delPhoto(i){cur.photos.splice(i,1);drawPhotos()}
+$('file').addEventListener('change',async e=>{for(let f of e.target.files){cur.photos.push(await shrink(f))}drawPhotos();e.target.value=''});
+function shrink(f){return new Promise(res=>{let img=new Image();img.onload=()=>{let s=Math.min(1,1200/img.width),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};img.src=URL.createObjectURL(f)})}
+function text(){collect();return `INFORME DE BUZONES\nFecha: ${cur.fecha}\nBloque/dirección: ${cur.direccion}\n\nPROBLEMA\n${cur.problema}\n\nCÓMO ESTÁN PUESTOS LOS BUZONES\n${cur.puestos}\n\nOBSERVACIONES\n${cur.observaciones}\n\nQUÉ PIDO\n${cur.peticion}\n\nFotos adjuntas: ${cur.photos.length}`}
+async function shareText(){let t=text();if(navigator.share){try{await navigator.share({title:'Informe de buzones',text:t});return}catch(e){}}await navigator.clipboard.writeText(t);toast('Texto copiado')}
+async function sharePhotos(){let t=text();try{let files=cur.photos.map((p,i)=>{let[a,b]=p.split(','),bin=atob(b),arr=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)arr[j]=bin.charCodeAt(j);return new File([arr],'buzones-'+(i+1)+'.jpg',{type:'image/jpeg'})});if(navigator.canShare&&navigator.canShare({files})){await navigator.share({title:'Informe de buzones',text:t,files});return}}catch(e){}toast('Este iPhone no deja compartir fotos así; comparte el texto');shareText()}
+function toast(m){$('toast').textContent=m;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2600)}
+load();
+</script></body></html>
